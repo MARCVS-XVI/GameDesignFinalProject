@@ -155,6 +155,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48bcbc89afad0504080cbac2aea8464a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyManager
+  enemyType: 0
   maxHealth: 3
   moveSpeed: 3
   contactDamage: 1
@@ -162,6 +163,13 @@ MonoBehaviour:
   dieOnContact: 0
   defaultGearDamage: 1
   hitCooldown: 0.4
+  takesKnockback: 1
+  knockBackDistance: 0.2
+  knockBackTime: 0.05
   barOffset: {x: 0, y: 2.2, z: 0}
   barSize: {x: 1.2, y: 0.15}
   debugLogs: 1
+  detectionDistance: 0
+  sprintSpeed: 0
+  projectile: {fileID: 0}
+  throwerSpacingFromPlayer: 0

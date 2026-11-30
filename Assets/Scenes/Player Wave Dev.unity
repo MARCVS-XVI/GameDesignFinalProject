@@ -6695,14 +6695,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2405eeddabaa5f54486b5869e1f70776, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GearPullManager
-  _openGearPullContainer: {fileID: 635704725}
   _gearPullPanel: {fileID: 1899299260}
-  _rewardButtons:
-  - {fileID: 879767452}
-  - {fileID: 1722801392}
-  - {fileID: 1628066720}
-  _skipButton: {fileID: 1578991442}
-  _openButton: {fileID: 1403664391}
+  _cards: []
+  _pauseGameplay: 1
+  _openButton: {fileID: 0}
+  _rewardPool: []
+  _demoLoadout: {fileID: 0}
+  _offerGearAndEffect: 1
+  _castleExteriorScene: CastleExterior
+  _castleInteriorScene: CastleInterior
+  _throneRoomScene: ThroneRoom
+  _exteriorRates:
+    common: 55
+    rare: 30
+    legendary: 15
+    mythic: 0
+  _interiorRates:
+    common: 45
+    rare: 40
+    legendary: 10
+    mythic: 5
+  _throneRates:
+    common: 30
+    rare: 20
+    legendary: 30
+    mythic: 20
+  _skipsForGuaranteedHighRarity: 2
 --- !u!1 &1482151698 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 8f4cdfbe15ce66141b2bc57d03f90ab0, type: 3}
@@ -10908,9 +10926,21 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 330585545}
     - target: {fileID: 1619892622822952301, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
+      propertyPath: dashTime
+      value: 0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1619892622822952301, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
+      propertyPath: dashLength
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1619892622822952301, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
       propertyPath: mainWeapon
       value: 
       objectReference: {fileID: 517696591}
+    - target: {fileID: 1619892622822952301, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
+      propertyPath: dashCooldown
+      value: 0.5
+      objectReference: {fileID: 0}
     - target: {fileID: 3809993004987984800, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
       propertyPath: m_LocalPosition.z
       value: 1.3

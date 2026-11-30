@@ -556,6 +556,18 @@ PrefabInstance:
       propertyPath: mainCam
       value: 
       objectReference: {fileID: 330585545}
+    - target: {fileID: 1619892622822952301, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
+      propertyPath: dashTime
+      value: 0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 1619892622822952301, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
+      propertyPath: dashLength
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1619892622822952301, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
+      propertyPath: dashCooldown
+      value: 0.5
+      objectReference: {fileID: 0}
     - target: {fileID: 4662022616364774753, guid: 35da5635da665e54a84fedc856d6771d, type: 3}
       propertyPath: m_Name
       value: Player

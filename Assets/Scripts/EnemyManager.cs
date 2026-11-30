@@ -1,7 +1,11 @@
 using UnityEngine;
-
+using System.Collections;
 public class EnemyManager : MonoBehaviour
 {
+    public enum EnemyTypeEnum {followPlayer, idleAndSprint, Thrower};
+    [Header("Enemy Type")]
+    public EnemyTypeEnum enemyType;
+
     [Header("Stats")]
     public float maxHealth = 3f;
     public float moveSpeed = 3f;
@@ -14,6 +18,13 @@ public class EnemyManager : MonoBehaviour
     [Header("Taking damage from gear")]
     public float defaultGearDamage = 1f;
     public float hitCooldown = 0.4f;
+
+    [Header("Knockback Behavior")]
+    public bool takesKnockback = true;
+    public float knockBackDistance = 1.0f;
+    public float knockBackTime = 1.0f;
+    private Vector3 knockBackDir;
+    private bool beingKnockedBack;
 
     [Header("Health bar")]
     public Vector3 barOffset = new Vector3(0f, 2.2f, 0f);
@@ -28,6 +39,19 @@ public class EnemyManager : MonoBehaviour
     private float lastHitTime = -999f;
     private float lastAttackTime = -999f;
     private bool isDead = false;
+    private bool lockedOnToPlayer = false;
+
+    [Header("Idle&Run Specific Vars")]
+    public float detectionDistance;
+    public float sprintSpeed;
+    private Vector3 idleTarget;
+    private float nextIdleTargetTime;
+    private bool hasIdleTarget;
+
+    [Header("Thrower Specific Vars")]
+    public GameObject projectile;
+    public float throwerSpacingFromPlayer;
+    private float projectileThrowTimer;
 
     // log a message if debug logs are enabled
     private void Log(string msg)
@@ -39,6 +63,8 @@ public class EnemyManager : MonoBehaviour
     void Start()
     {
         health = maxHealth;
+
+        projectileThrowTimer = Random.Range(1f, 3f);
 
         // find the player object to follow
         GameObject playerObject = GameObject.FindWithTag("Player");
@@ -74,6 +100,28 @@ public class EnemyManager : MonoBehaviour
     // update the enemy's position each frame
     void Update()
     {
+        if(beingKnockedBack)
+        {
+            transform.Translate(knockBackDir * knockBackDistance / knockBackTime * Time.deltaTime, Space.World);
+            return;
+        }
+        if(enemyType == EnemyTypeEnum.followPlayer)
+        {
+            FollowPlayerBehavior();
+        }
+        else if(enemyType == EnemyTypeEnum.idleAndSprint)
+        {
+            IdleAndSprintBehavior();
+        }
+        else if(enemyType == EnemyTypeEnum.Thrower)
+        {
+            ThrowerBehavior();
+        }
+
+    }
+
+    void FollowPlayerBehavior()
+    {
         if (player == null || isDead) return;
 
         // move towards the player
@@ -81,6 +129,73 @@ public class EnemyManager : MonoBehaviour
         transform.position = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
     }
 
+    void IdleAndSprintBehavior()
+    {
+        if (player == null) return;
+
+        Vector3 playerTarget = new Vector3(
+            player.position.x,
+            transform.position.y,
+            player.position.z
+        );
+
+        if (Vector3.Distance(transform.position, playerTarget) < detectionDistance)
+            lockedOnToPlayer = true;
+
+        if (lockedOnToPlayer)
+        {
+            transform.position = Vector3.MoveTowards(
+                transform.position,
+                playerTarget,
+                sprintSpeed * Time.deltaTime
+            );
+            return;
+        }
+
+        if (!hasIdleTarget || Time.time >= nextIdleTargetTime)
+        {
+            Vector3 direction = (playerTarget - transform.position).normalized;
+            idleTarget = transform.position + direction * Random.Range(2f, 6f);
+            nextIdleTargetTime = Time.time + 3f;
+            hasIdleTarget = true;
+        }
+
+        transform.position = Vector3.MoveTowards(
+            transform.position,
+            idleTarget,
+            moveSpeed * Time.deltaTime
+        );
+    }
+
+    void ThrowerBehavior()
+    {
+        if (player == null) return;
+        if(projectileThrowTimer <=0)
+        {
+            projectileThrowTimer = Random.Range(1f, 3f);
+            Instantiate(projectile, transform.position, transform.rotation);
+        }
+
+        projectileThrowTimer -= Time.deltaTime;
+
+        float distanceBetweenPlayerThrower = (player.transform.position-transform.position).magnitude;
+
+        Vector3 target;
+        if(distanceBetweenPlayerThrower < throwerSpacingFromPlayer)
+        {
+            target = player.transform.position + (transform.position - player.transform.position) * 2;
+        }
+        else
+        {target = player.transform.position;}
+
+        target.y = transform.position.y;
+        transform.position = Vector3.MoveTowards(
+            transform.position,
+            target,
+            moveSpeed * Time.deltaTime
+        );    
+    }
+    
     // handle collisions with other objects
     void OnTriggerEnter(Collider other) { HandleContact(other); }
     void OnTriggerStay(Collider other)  { HandleContact(other); }
@@ -107,6 +222,15 @@ public class EnemyManager : MonoBehaviour
             else
                 Log("Gear hit by '" + other.name + "' for " + gear.damage);
 
+            if(other.name == "sword")
+            {
+                TakeDamage((gear.damage * 2.0f + gear.damage * player.GetComponent<PlayerController>().GetSwingSpeed() / 30.0f)/5.0f);
+                if(takesKnockback && !player.GetComponent<PlayerController>().GetDashing())
+                {
+                    StartCoroutine(KnockbackCoroutine());
+                }
+                
+            }
             // deal damage to the enemy
             TakeDamage(gear != null ? gear.damage : defaultGearDamage);
             return;
@@ -138,8 +262,11 @@ public class EnemyManager : MonoBehaviour
             }
 
             // deal damage to the player
+            if(!player.GetComponent<PlayerController>().GetInvulnerable())
+            {
             Log("Player contact, dealing " + contactDamage);
             playerHealth.TakeDamage(contactDamage);
+            }
         }
     }
 
@@ -178,5 +305,21 @@ public class EnemyManager : MonoBehaviour
             Debug.LogWarning("[Enemy] " + name + ": WaveManager.Instance is null, so the wave won't count this kill.", this);
 
         Destroy(gameObject);
+    }
+
+    private IEnumerator KnockbackCoroutine()
+    {
+        knockBackDir = transform.position - player.transform.position;
+        knockBackDir.y = 0f;
+        if(beingKnockedBack)
+        {
+            while(beingKnockedBack)
+            {
+                yield return new WaitForSeconds(0.01f);
+            }
+        }
+        beingKnockedBack = true;
+        yield return new WaitForSeconds(knockBackTime);
+        beingKnockedBack = false;
     }
 }
