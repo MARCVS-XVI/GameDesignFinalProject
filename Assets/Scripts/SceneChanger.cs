@@ -5,6 +5,7 @@ public class SceneChanger : MonoBehaviour
 {
     public void LoadTitleScreen()
     {
+        Time.timeScale = 1f;
         SceneManager.LoadScene("Title");
     }
 
@@ -20,6 +21,7 @@ public class SceneChanger : MonoBehaviour
 
     public void LoadGameScreen()
     {
+        Time.timeScale = 1f;
         SceneManager.LoadScene("Game");
     }
 

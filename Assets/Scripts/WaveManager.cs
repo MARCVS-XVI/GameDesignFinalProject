@@ -3,12 +3,16 @@ using UnityEngine.Events;
 using System.Collections;
 using TMPro;
 using UnityEngine.SceneManagement;
+using System.Collections.Generic;
 
 [System.Serializable]
 public class Wave
 {
     [Min(0)]
     public int numberOfEnemies;
+
+    [Min(1)]
+    public int enemiesPerSpawn = 1;
 
     [Min(0f)]
     public float spawnDelay = 0.5f;
@@ -50,11 +54,21 @@ public class WaveManager : MonoBehaviour
     [SerializeField]
     private GearLoadout playerGearLoadout;
 
+    [Header("Spawn Telegraph")]
+    public GameObject spawnMarkerPrefab;
+    public float spawnSpread = 1.5f;
+    public LayerMask groundLayers = ~0;
+    public float telegraphTime = 1f;
+
     [Header("UI")]
     public TMP_Text statusText;
     public GearPullManager gearPullManager;
     public float autoContinueDelay = 2f;
-    public GameObject restartPanel;
+
+    [Header("End Screens")]
+    public float endScreenDelay = 2f;
+    public string winSceneName = "Win";
+    public string lossSceneName = "Loss";
 
     [Header("Optional Events")]
     public UnityEvent OnWaveComplete;
@@ -82,6 +96,8 @@ public class WaveManager : MonoBehaviour
 
     public bool IsWaitingForGearSelection =>
         waitingForGearSelection;
+
+    public float minSpawnDistanceFromPlayer = 6f;
 
     private void Log(string msg)
     {
@@ -133,6 +149,88 @@ public class WaveManager : MonoBehaviour
         }
 
         Instance = this;
+    }
+
+    private IEnumerator LoadSceneAfterDelay(string sceneName)
+    {
+        yield return new WaitForSecondsRealtime(endScreenDelay);
+
+        Time.timeScale = 0f;
+        SceneManager.LoadScene(sceneName, LoadSceneMode.Additive);
+    }
+
+    private Transform PickSpawnPoint(Transform[] points)
+    {
+        for (int tries = 0; tries < 10; tries++)
+        {
+            Transform candidate = points[Random.Range(0, points.Length)];
+
+            if (candidate != null && player != null &&
+                Vector3.Distance(candidate.position, player.position) >= minSpawnDistanceFromPlayer)
+            {
+                return candidate;
+            }
+        }
+
+        // Fall back to any spawn point if none are far enough
+        return points[Random.Range(0, points.Length)];
+    }
+
+    private Vector3 GetGroundPosition(Vector3 from)
+    {
+        // Start slightly above the point so the ray doesn't begin inside the floor
+        Vector3 origin = from + Vector3.up * 1f;
+
+        if (Physics.Raycast(
+                origin,
+                Vector3.down,
+                out RaycastHit hit,
+                50f,
+                groundLayers,
+                QueryTriggerInteraction.Ignore))
+        {
+            return hit.point;
+        }
+
+        // No ground found, so use the original position
+        return from;
+    }
+
+    private void SpawnEnemy(Wave wave, Vector3 position, Quaternion rotation, int number)
+    {
+        GameObject enemy = Instantiate(
+            wave.enemyPrefab,
+            position,
+            rotation
+        );
+
+        enemiesAlive++;
+
+        EnemyManager enemyManager =
+            enemy.GetComponentInChildren<EnemyManager>(true);
+
+        if (enemyManager != null)
+        {
+            enemyManager.SetWaveStats(
+                wave.enemyMaxHealth,
+                wave.enemyAttackDamage
+            );
+        }
+        else
+        {
+            Warn(
+                "Spawned '" + enemy.name +
+                "' has no EnemyManager. " +
+                "HP/damage cannot be set, and " +
+                "the wave may never receive a death callback."
+            );
+        }
+
+        Log(
+            "Spawned enemy " + number +
+            "/" + wave.numberOfEnemies +
+            " '" + enemy.name + "' | alive now " + enemiesAlive
+        );
     }
 
     private GearPullManager.GameArea AreaForLevel(
@@ -207,11 +305,6 @@ public class WaveManager : MonoBehaviour
 
     private void Start()
     {
-        if (restartPanel != null)
-        {
-            restartPanel.SetActive(false);
-        }
-
         if (player == null)
         {
             GameObject playerObject =
@@ -382,70 +475,99 @@ public class WaveManager : MonoBehaviour
         Wave currentWave =
             currentLevel.waves[currentWaveIndex];
 
-        for (int i = 0;
-             i < currentWave.numberOfEnemies;
-             i++)
+        int groupSize = Mathf.Max(1, currentWave.enemiesPerSpawn);
+        int spawned = 0;
+
+        while (spawned < currentWave.numberOfEnemies)
         {
-            Transform randomSpot =
-                currentLevel.spawnPoints[
-                    Random.Range(
-                        0,
-                        currentLevel.spawnPoints.Length
-                    )
-                ];
-
-            if (randomSpot == null)
-            {
-                Warn(
-                    "One Spawn Point is null; " +
-                    "skipping this enemy."
-                );
-
-                continue;
-            }
-
-            GameObject enemy = Instantiate(
-                currentWave.enemyPrefab,
-                randomSpot.position,
-                randomSpot.rotation
+            // The last group can be smaller than the rest
+            int thisGroup = Mathf.Min(
+                groupSize,
+                currentWave.numberOfEnemies - spawned
             );
 
-            enemiesAlive++;
+            // Step 1: choose a spot for every enemy in this group
+            List<Transform> spots = new List<Transform>();
+            List<Vector3> offsets = new List<Vector3>();
 
-            EnemyManager enemyManager =
-                enemy.GetComponentInChildren<EnemyManager>(
-                    true
-                );
-
-            if (enemyManager != null)
+            for (int g = 0; g < thisGroup; g++)
             {
-                enemyManager.SetWaveStats(
-                    currentWave.enemyMaxHealth,
-                    currentWave.enemyAttackDamage
+                Transform spot = null;
+
+                // Try to find a spot this group isn't already using
+                for (int tries = 0; tries < 10; tries++)
+                {
+                    spot = PickSpawnPoint(currentLevel.spawnPoints);
+
+                    if (!spots.Contains(spot))
+                    {
+                        break;
+                    }
+                }
+
+                if (spot == null)
+                {
+                    Warn(
+                        "One Spawn Point is null; " +
+                        "skipping this enemy."
+                    );
+
+                    continue;
+                }
+
+                // If the spot is already taken, spread this enemy out a little
+                Vector3 offset = Vector3.zero;
+
+                if (spots.Contains(spot))
+                {
+                    Vector2 random = Random.insideUnitCircle * spawnSpread;
+                    offset = new Vector3(random.x, 0f, random.y);
+                }
+
+                spots.Add(spot);
+                offsets.Add(offset);
+            }
+
+            // Step 2: show every marker at once, then wait one telegraph
+            if (spawnMarkerPrefab != null && spots.Count > 0)
+            {
+                for (int s = 0; s < spots.Count; s++)
+                {
+                    Vector3 groundPosition =
+                        GetGroundPosition(spots[s].position + offsets[s]);
+
+                    GameObject marker = Instantiate(
+                        spawnMarkerPrefab,
+                        groundPosition + Vector3.up * 0.05f,
+                        Quaternion.identity
+                    );
+
+                    Destroy(marker, telegraphTime);
+                }
+
+                yield return new WaitForSeconds(telegraphTime);
+            }
+
+            // Step 3: spawn the whole group together
+            for (int s = 0; s < spots.Count; s++)
+            {
+                SpawnEnemy(
+                    currentWave,
+                    spots[s].position + offsets[s],
+                    spots[s].rotation,
+                    spawned + s + 1
                 );
             }
-            else
+
+            spawned += thisGroup;
+
+            // Pause between groups (skip it after the last one)
+            if (spawned < currentWave.numberOfEnemies)
             {
-                Warn(
-                    "Spawned '" + enemy.name +
-                    "' has no EnemyManager. " +
-                    "HP/damage cannot be set, and " +
-                    "the wave may never receive a death callback."
+                yield return new WaitForSeconds(
+                    currentWave.spawnDelay
                 );
             }
-
-            Log(
-                "Spawned enemy " +
-                (i + 1) +
-                "/" + currentWave.numberOfEnemies +
-                " '" + enemy.name +
-                "' at '" + randomSpot.name +
-                "' | alive now " + enemiesAlive
-            );
-
-            yield return new WaitForSeconds(
-                currentWave.spawnDelay
-            );
         }
 
         finishedSpawning = true;
@@ -751,14 +873,11 @@ public class WaveManager : MonoBehaviour
 
         Log("GAME WON");
 
-        ShowStatus("You are the new king!");
+        // ShowStatus("You are the new king!");
 
         OnGameWon?.Invoke();
 
-        if (restartPanel != null)
-        {
-            restartPanel.SetActive(true);
-        }
+        StartCoroutine(LoadSceneAfterDelay(winSceneName));
     }
 
     public void PlayerDied()
@@ -775,19 +894,11 @@ public class WaveManager : MonoBehaviour
 
         Log("GAME LOST");
 
-        Log(
-            "PlayerDied. Stopping all coroutines. " +
-            State()
-        );
-
         StopAllCoroutines();
 
-        ShowStatus("You died...");
+        // ShowStatus("You died...");
 
-        if (restartPanel != null)
-        {
-            restartPanel.SetActive(true);
-        }
+        StartCoroutine(LoadSceneAfterDelay(lossSceneName));
     }
 
     private void ShowStatus(string message)
