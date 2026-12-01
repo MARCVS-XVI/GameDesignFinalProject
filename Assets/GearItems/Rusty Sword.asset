@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0583cf4ea923d7c40abeedd6d76539e8, type: 3}
-  m_Name: RustySword
+  m_Name: Rusty Sword
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Rusty Sword
-  description: 
+  description: An old sword that has dulled over the years.
   kind: 0
   rarity: 0
   slot: 0

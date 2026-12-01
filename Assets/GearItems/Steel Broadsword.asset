@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Steel Broadsword
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Steel Broadsword
-  description: 
+  description: A lightly used sword that shines in the light.
   kind: 0
   rarity: 1
   slot: 0

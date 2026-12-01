@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: King's Sword
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: King's Sword
-  description: 
+  description: 'A holy sword that seems to give off a golden light. '
   kind: 0
   rarity: 2
   slot: 0

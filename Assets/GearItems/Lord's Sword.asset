@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Lord's Sword
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Lord's Sword
-  description: 
+  description: Rumored to never dull and can cut through anything.
   kind: 0
   rarity: 3
   slot: 0

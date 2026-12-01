@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: King's Armor
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: King's Armor
-  description: 
+  description: Armor fit for a king!
   kind: 0
   rarity: 2
   slot: 2

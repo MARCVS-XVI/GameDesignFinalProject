@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: King's Shield
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: King's Shield
-  description: 
+  description: Adorned with many gemstones on the edges.
   kind: 0
   rarity: 2
   slot: 1

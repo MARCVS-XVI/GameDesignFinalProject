@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Healing Spell
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Healing Spell
-  description: 
+  description: An ancient spell that rejuvenates the user completely!
   kind: 1
   rarity: 1
   slot: 3

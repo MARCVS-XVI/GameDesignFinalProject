@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Knight's Oath
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Knight's Oath
-  description: 
+  description: A spell that embodies the solemn oath of a knight.
   kind: 1
   rarity: 0
   slot: 3

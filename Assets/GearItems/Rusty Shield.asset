@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Rusty Shield
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Rusty Shield
-  description: 
+  description: A shield that has seen many battles.
   kind: 0
   rarity: 0
   slot: 1

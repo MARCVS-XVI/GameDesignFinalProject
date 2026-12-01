@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Rusty Armor
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Rusty Armor
-  description: 
+  description: Used armor from a fallen opponent.
   kind: 0
   rarity: 0
   slot: 2

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Righteous Rage
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Righteous Rage
-  description: 
+  description: A spell that channels the rage of the user into power.
   kind: 1
   rarity: 0
   slot: 3
