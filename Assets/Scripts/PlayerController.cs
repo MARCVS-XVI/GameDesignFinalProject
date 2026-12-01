@@ -27,10 +27,17 @@ public class PlayerController : MonoBehaviour
     private Vector3 playerDashTrans;
 
     [Header("Spinning and Dizziness")]
-    [SerializeField] private float dizzinessTolerance = 2.0f; //a bigger number means more tolerant
+    [SerializeField] private float dizzinessTolerance = 360f; // degrees per second
+    [SerializeField] private float dizzinessSmoothTime = 0.25f;
+    private Quaternion previousSpinRotation;
+    private float smoothedSpinSpeed;
+    [SerializeField] private RectTransform dizzinessBar;
+    [SerializeField] private float width;
+    [SerializeField] private float height;
     private float dizziness; //should be on the range of 0 to 1, but can go outside 1 if too dizzy
     private List<float> spins;
     private bool readyAddSpin = true;
+    private bool overcomeWithDizziness = false;
 
     [Header("Player Sword")]
     [SerializeField] private float swordWeight = 50f;
@@ -60,6 +67,8 @@ public class PlayerController : MonoBehaviour
         prevSwingSpeed = 0.0f;
 
         playerDashTrans = new Vector3(0,0,0);
+        
+        previousSpinRotation = transform.rotation;
 
         spins = new List<float>();
     }
@@ -84,30 +93,48 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void SampleSpin()
+    {
+        float dt = Time.deltaTime;
+        if (dt <= 0f) return;
+
+        Quaternion current = transform.rotation;
+
+        Vector3 oldForward = Vector3.ProjectOnPlane(
+            previousSpinRotation * Vector3.forward, Vector3.up);
+        Vector3 newForward = Vector3.ProjectOnPlane(
+            current * Vector3.forward, Vector3.up);
+
+        if (oldForward.sqrMagnitude > 0.0001f &&
+            newForward.sqrMagnitude > 0.0001f)
+        {
+            float degreesThisFrame = Vector3.SignedAngle(
+                oldForward, newForward, Vector3.up);
+
+            float spinSpeed = Mathf.Abs(degreesThisFrame) / dt;
+            float blend = 1f - Mathf.Exp(-dt / dizzinessSmoothTime);
+
+            smoothedSpinSpeed = Mathf.Lerp(smoothedSpinSpeed, spinSpeed, blend);
+            dizziness = smoothedSpinSpeed / dizzinessTolerance;
+
+            UpdateDizzinessUI();
+        }
+
+        if(dizziness > 1.25f)
+        {overcomeWithDizziness = true;}
+        if(overcomeWithDizziness && dizziness < .75f)
+        {
+            overcomeWithDizziness = false;
+        }
+        previousSpinRotation = current;
+    }
+
     private Vector3 GetSwordWeightTrans()
     {
         float dt = Time.deltaTime;
         float swingSpeed = Quaternion.Angle(prevSwordRotation, mainWeapon.transform.rotation) * Mathf.Deg2Rad / dt;
         Debug.Log(swingSpeed);
-        //for the dizziness meter
-        if(readyAddSpin)
-        {
-            //code I found online to calculate the spin from quarternions signed
-            // get a "forward vector" for each rotation
-                var forwardA = prevSwordRotation * Vector3.forward;
-                var forwardB = mainWeapon.transform.rotation * Vector3.forward;
 
-                // get a numeric angle for each vector, on the X-Z plane (relative to world forward)
-                var angleA = Mathf.Atan2(forwardA.x, forwardA.z) * Mathf.Rad2Deg;
-                var angleB = Mathf.Atan2(forwardB.x, forwardB.z) * Mathf.Rad2Deg;
-
-                // get the signed difference in these angles
-                float angleDiff = Mathf.DeltaAngle( angleA, angleB );
-            AddSpin(angleDiff);
-            StartCoroutine(AddSpinTimer());
-            CalcDizziness();
-        }
-        //end of for dizziness meter
 
 
         prevSwordRotation = mainWeapon.transform.rotation;
@@ -143,6 +170,11 @@ public class PlayerController : MonoBehaviour
         
         movementDir -= movementDir.normalized * movementDecay * dt;
         movementDir += movementAccel * inputMoveDir.ReadValue<Vector2>() * dt;
+        
+        if(overcomeWithDizziness)
+        {
+            movementDir += new Vector2(Random.Range(-1f, 1f), Random.Range(-1f, 1f));
+        }
         if(movementDirMag > maxSpeed)
         {
             movementDir *= (maxSpeed/movementDirMag);
@@ -151,7 +183,7 @@ public class PlayerController : MonoBehaviour
         Vector3 playerTrans = new Vector3(movementDir.x * dt, 0, movementDir.y * dt);
 
         //dash nonsense
-        if(canDash && dashButton.IsPressed() && inputMoveDir.ReadValue<Vector2>().magnitude >= .05f)
+        if(canDash && !overcomeWithDizziness && dashButton.IsPressed() && inputMoveDir.ReadValue<Vector2>().magnitude >= .05f)
         {
             StartCoroutine(StartDashTimer(dashCooldown));
         }
@@ -169,8 +201,15 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        Debug.Log(dizziness);
         //should be ordered swordFaceMouse then Movement    
-        SwordFaceMouse();
+        if(!overcomeWithDizziness)
+        {
+            SwordFaceMouse();
+        }
+        
+        SampleSpin();
+        
         if(canMove)
         {
         Movement();
@@ -192,39 +231,16 @@ public class PlayerController : MonoBehaviour
         playerDashTrans = playerDashTrans.normalized;
         yield return new WaitForSeconds(dashTime);
         dashing = false;
+        invulnerable = false;
         yield return new WaitForSeconds(cooldown);
         canDash = true;
         playerDashTrans = new Vector3(0,0,0);
-        invulnerable = false;
+        
     }
 
-    private IEnumerator AddSpinTimer()
+    private void UpdateDizzinessUI()
     {
-        readyAddSpin = false;
-        yield return new WaitForSeconds(0.1f);
-        readyAddSpin = true;
-    }
-
-    private void AddSpin(float spin)
-    {
-        spins.Add(spin);
-        if(spins.Count > 50)
-        {
-            spins.RemoveAt(0);
-        }
-    }
-
-    private void CalcDizziness()
-    {
-        float spinTotal = 0.0f;
-        int numSpins = 0;
-        foreach(float spinAmount in spins)
-        {
-            numSpins++;
-            spinTotal += spinAmount;
-        }
-        float spinAverage = spinTotal/numSpins;
-        dizziness = spinAverage/dizzinessTolerance;
+        dizzinessBar.sizeDelta = new Vector2(width*dizziness, height);
     }
 
     public bool GetDashing()
