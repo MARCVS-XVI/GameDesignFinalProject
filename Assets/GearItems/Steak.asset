@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Steak
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Steak
-  description: 5% HP increase lasts for 1 wave
+  description: 
   kind: 1
   rarity: 0
   slot: 3

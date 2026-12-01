@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Beserk Rune
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Beserk Rune
-  description: Attack is doubled for 1 wave.
+  description: The energy given off feels wrong.
   kind: 1
   rarity: 2
   slot: 3
