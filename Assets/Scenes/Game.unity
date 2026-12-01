@@ -8428,6 +8428,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2bc838a5fb7f7994bb0de923cc4f1dbc, type: 2}
   - {fileID: 11400000, guid: 95cd8d97954dfc24db040570a14781e7, type: 2}
   - {fileID: 11400000, guid: a4071dc191728194d81a3e575528e695, type: 2}
+  - {fileID: 11400000, guid: 585e89e22f4a4ce49ab6a33656d6dc7a, type: 2}
+  - {fileID: 11400000, guid: 6265cdb26bc2f764c9b0ebf5db0816b5, type: 2}
+  - {fileID: 11400000, guid: e722e3240c913ab4ca3b0062a1f8078c, type: 2}
+  - {fileID: 11400000, guid: 78de311d7700f7b4a849e6ddb9ef1f4c, type: 2}
+  - {fileID: 11400000, guid: 3c8e646b766aea140a47eb1ee0182c71, type: 2}
+  - {fileID: 11400000, guid: ed5f02f6f35aae3408f11bc1f3259238, type: 2}
+  - {fileID: 11400000, guid: b27081843519edc46ab982a157637506, type: 2}
+  - {fileID: 11400000, guid: 0034ba2a8a4a4234d921cbbe4eb921c7, type: 2}
+  - {fileID: 11400000, guid: a9bbd5df59034e049a8db9184074af52, type: 2}
+  - {fileID: 11400000, guid: 50d34a37e2d30824cbbaa9008cb1ffcc, type: 2}
+  - {fileID: 11400000, guid: ea8e93641ba2a8a43ad0563f5fbe7a6a, type: 2}
   _demoLoadout: {fileID: 0}
   _offerGearAndEffect: 1
   _startingArea: 0
