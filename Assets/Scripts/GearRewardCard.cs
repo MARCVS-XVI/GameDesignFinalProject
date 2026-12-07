@@ -155,11 +155,10 @@ public class GearRewardCard : MonoBehaviour
             case GearSpecialEffect.CriticalChance:
                 return "Critical chance";
 
-            case GearSpecialEffect.BurnChance:
-                return "Burn chance";
-
-            case GearSpecialEffect.PoisonChance:
-                return "Poison chance";
+            case GearSpecialEffect.DamageNullificationChance:
+                return "Damage Nullification Chance";
+            case GearSpecialEffect.MovementSpeed:
+                return "Movement Speed Increase";
 
             default:
                 return effect.ToString();

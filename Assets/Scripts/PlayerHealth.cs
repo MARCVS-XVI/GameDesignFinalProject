@@ -146,6 +146,28 @@ public class PlayerHealth : MonoBehaviour
 
         lastHitTime = Time.time;
 
+        if (gearLoadout != null)
+        {
+            float nullifyChance = Mathf.Clamp(
+                gearLoadout.GetEffectValue(
+                    GearSpecialEffect.DamageNullificationChance
+                ),
+                0f,
+                100f
+            );
+
+            if (nullifyChance >= 100f ||
+                (nullifyChance > 0f &&
+                 Random.value < nullifyChance / 100f))
+            {
+                Log("Nullified incoming hit of " +
+                    amount + " damage (chance " +
+                    nullifyChance + "%).");
+
+                return;
+            }
+        }
+
         float appliedDamage = amount;
 
         if (gearLoadout != null)

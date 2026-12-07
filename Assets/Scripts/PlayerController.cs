@@ -13,7 +13,9 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float dashLength = 6.0f;
     [SerializeField] private float dashTime = 0.25f;
     [SerializeField] private float dashCooldown = 0.5f;
-    
+    [Header("Gear Movement Speed")]
+    [SerializeField] private GearLoadout gearLoadout;
+
     private bool invulnerable = false;
     private bool canDash = true;
     private bool dashing = false;
@@ -59,6 +61,18 @@ public class PlayerController : MonoBehaviour
         mouseDir = InputSystem.actions.FindAction("MousePos");
         inputMoveDir = InputSystem.actions.FindAction("Move");
         dashButton = InputSystem.actions.FindAction("Dash", true);
+
+        if (gearLoadout == null)
+        {
+            gearLoadout = GetComponent<GearLoadout>();
+
+            if (gearLoadout == null)
+                gearLoadout = GetComponentInParent<GearLoadout>();
+
+            if (gearLoadout == null)
+                gearLoadout = GetComponentInChildren<GearLoadout>(true);
+        }
+
 
         movementDir = new Vector3(0,0,0);
 
@@ -170,8 +184,13 @@ public class PlayerController : MonoBehaviour
         
         movementDir -= movementDir.normalized * movementDecay * dt;
         movementDir += movementAccel * inputMoveDir.ReadValue<Vector2>() * dt;
-        
-        if(overcomeWithDizziness)
+
+        float currentSpeed = gearLoadout != null
+            ? gearLoadout.GetMovementSpeed(maxSpeed)
+            : maxSpeed;
+
+
+        if (overcomeWithDizziness)
         {
             movementDir += new Vector2(Random.Range(-1f, 1f), Random.Range(-1f, 1f));
         }
@@ -179,11 +198,14 @@ public class PlayerController : MonoBehaviour
         {
             movementDir *= (maxSpeed/movementDirMag);
         }
-        
-        Vector3 playerTrans = new Vector3(movementDir.x * dt, 0, movementDir.y * dt);
+
+        Vector3 playerTrans = new Vector3(
+                    movementDir.x * currentSpeed * Time.deltaTime,
+                    0,
+                    movementDir.y * currentSpeed * Time.deltaTime);
 
         //dash nonsense
-        if(canDash && !overcomeWithDizziness && dashButton.IsPressed() && inputMoveDir.ReadValue<Vector2>().magnitude >= .05f)
+        if (canDash && !overcomeWithDizziness && dashButton.IsPressed() && inputMoveDir.ReadValue<Vector2>().magnitude >= .05f)
         {
             StartCoroutine(StartDashTimer(dashCooldown));
         }
@@ -194,7 +216,11 @@ public class PlayerController : MonoBehaviour
         }
 
         //normal translation
-        transform.Translate(playerTrans + GetSwordWeightTrans() * Time.deltaTime, Space.World);
+        transform.Translate(
+            playerTrans +
+            GetSwordWeightTrans() * Time.deltaTime,
+            Space.World
+        );
     }
 
 

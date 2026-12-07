@@ -10,23 +10,20 @@ public class GearLoadout : MonoBehaviour
     [SerializeField] private int _baseDefense = 5;
 
     [Header("Player Integration")]
-    [Tooltip("PlayerHealth on the real player.")]
+    [Tooltip("PlayerHealth on the real player; auto-found on this GameObject if empty.")]
     [SerializeField] private PlayerHealth _playerHealth;
 
-    [Tooltip("Weapon hitboxes. If empty, searches children.")]
+    [Tooltip("Weapon hitboxes. If empty, GearDamage components are found in children.")]
     [SerializeField] private GearDamage[] _weaponDamageSources;
 
     private GearReward _sword;
     private GearReward _shield;
     private GearReward _armor;
-
     private class EffectInstance
     {
         public GearReward reward;
-
         public bool active;
         public bool waitingForWave;
-
         public float remainingSeconds;
         public int remainingWaves;
     }
@@ -39,12 +36,9 @@ public class GearLoadout : MonoBehaviour
 
     public bool WaveInProgress => _waveInProgress;
 
-    public int CurrentHP =>
-        _playerHealth != null
-            ? Mathf.RoundToInt(
-                _playerHealth.CurrentHealth
-            )
-            : _standaloneCurrentHP;
+    public int CurrentHP => _playerHealth != null
+        ? Mathf.RoundToInt(_playerHealth.CurrentHealth)
+        : _standaloneCurrentHP;
 
     public int MaxHP
     {
@@ -109,6 +103,22 @@ public class GearLoadout : MonoBehaviour
         }
     }
 
+    public float GetMovementSpeed(float baseSpeed)
+    {
+        float movePercent = GetEffectValue(
+            GearSpecialEffect.MovementSpeed
+        );
+
+        return Mathf.Max(
+            0f,
+            baseSpeed *
+            Mathf.Max(
+                0f,
+                1f + movePercent / 100f
+            )
+        );
+    }
+
     private void Awake()
     {
         ResolvePlayerHealth();
@@ -161,7 +171,7 @@ public class GearLoadout : MonoBehaviour
             Debug.LogWarning(
                 "[GearLoadout] PlayerHealth reference " +
                 "pointed at a different object; " +
-                "using the player's actual health.",
+                "using the Player's actual health component.",
                 this
             );
         }
@@ -209,9 +219,7 @@ public class GearLoadout : MonoBehaviour
         }
 
         if (expiredSomething)
-        {
             RefreshStats(previousMaxHP);
-        }
     }
 
     public void Apply(GearReward reward)
@@ -304,7 +312,6 @@ public class GearLoadout : MonoBehaviour
         );
     }
 
-
     [ContextMenu("Test/Start Wave")]
     public void OnWaveStarted()
     {
@@ -359,7 +366,6 @@ public class GearLoadout : MonoBehaviour
 
         RefreshStats(previousMaxHP);
     }
-
 
     [ContextMenu("Test/End Wave")]
     public void OnWaveEnded()
@@ -475,7 +481,11 @@ public class GearLoadout : MonoBehaviour
             "GearLoadout stats | HP " +
             CurrentHP + "/" + MaxHP +
             " | ATK " + Attack +
-            " | DEF " + Defense,
+            " | DEF " + Defense +
+            " | Move % " +
+            GetEffectValue(
+                GearSpecialEffect.MovementSpeed
+            ),
             this
         );
     }
@@ -506,9 +516,7 @@ public class GearLoadout : MonoBehaviour
         foreach (GearDamage source in sources)
         {
             if (source != null)
-            {
                 source.damage = Attack;
-            }
         }
     }
 
@@ -520,31 +528,57 @@ public class GearLoadout : MonoBehaviour
 
         float total = 0f;
 
-        if (_sword != null &&
-            _sword.specialEffect == effectType)
-        {
-            total += _sword.effectValue;
-        }
+        total += GetEffectFromReward(
+            _sword,
+            effectType
+        );
 
-        if (_shield != null &&
-            _shield.specialEffect == effectType)
-        {
-            total += _shield.effectValue;
-        }
+        total += GetEffectFromReward(
+            _shield,
+            effectType
+        );
 
-        if (_armor != null &&
-            _armor.specialEffect == effectType)
-        {
-            total += _armor.effectValue;
-        }
+        total += GetEffectFromReward(
+            _armor,
+            effectType
+        );
 
         foreach (EffectInstance instance in _effects)
         {
-            if (instance.active &&
-                instance.reward != null &&
-                instance.reward.specialEffect == effectType)
+            if (instance.active)
             {
-                total += instance.reward.effectValue;
+                total += GetEffectFromReward(
+                    instance.reward,
+                    effectType
+                );
+            }
+        }
+
+        return total;
+    }
+
+    private static float GetEffectFromReward(
+        GearReward reward,
+        GearSpecialEffect effectType)
+    {
+        if (reward == null)
+            return 0f;
+
+        float total =
+            reward.specialEffect == effectType
+                ? reward.effectValue
+                : 0f;
+
+        if (reward.additionalEffects != null)
+        {
+            foreach (GearEffectBonus bonus in
+                     reward.additionalEffects)
+            {
+                if (bonus != null &&
+                    bonus.effect == effectType)
+                {
+                    total += bonus.value;
+                }
             }
         }
 
@@ -570,19 +604,44 @@ public class GearLoadout : MonoBehaviour
             if (instance.active &&
                 instance.reward != null)
             {
-                total += readStat(instance.reward);
+                total += readStat(
+                    instance.reward
+                );
             }
         }
 
         return total;
     }
 
-    private static bool HasOngoingBonus(
+    public static bool HasOngoingBonus(
         GearReward reward)
     {
-        return reward.bonusHP != 0 ||
-               reward.bonusAttack != 0 ||
-               reward.bonusDefense != 0 ||
-               reward.specialEffect != GearSpecialEffect.None;
+        if (reward == null)
+            return false;
+
+        if (reward.bonusHP != 0 ||
+            reward.bonusAttack != 0 ||
+            reward.bonusDefense != 0 ||
+            reward.specialEffect !=
+                GearSpecialEffect.None)
+        {
+            return true;
+        }
+
+        if (reward.additionalEffects != null)
+        {
+            foreach (GearEffectBonus bonus in
+                     reward.additionalEffects)
+            {
+                if (bonus != null &&
+                    bonus.effect != GearSpecialEffect.None &&
+                    bonus.value != 0f)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

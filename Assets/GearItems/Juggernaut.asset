@@ -22,8 +22,11 @@ MonoBehaviour:
   bonusHP: 0
   bonusAttack: 15
   bonusDefense: 5
-  specialEffect: 8
+  specialEffect: 5
   effectValue: 30
+  additionalEffects:
+  - effect: 7
+    value: -75
   durationType: 1
   durationSeconds: 20
   durationWaves: 1

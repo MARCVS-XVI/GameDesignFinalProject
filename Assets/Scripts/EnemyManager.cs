@@ -21,6 +21,11 @@ public class EnemyManager : MonoBehaviour
     [Min(0f)] public float defaultGearDamage = 1f;
     [Min(0f)] public float hitCooldown = 0.4f;
 
+    [Header("Critical Hits")]
+    [Tooltip("Damage multiplier when a player weapon lands a critical hit.")]
+    [Min(1f)]
+    public float criticalDamageMultiplier = 2f;
+
     [Header("Knockback Behavior")]
     public bool takesKnockback = true;
     public float knockBackDistance = 1.0f;
@@ -274,7 +279,6 @@ public class EnemyManager : MonoBehaviour
         );    
     }
     
-    // handle collisions with other objects
     private void OnTriggerEnter(Collider other)
     {
         HandleContact(other);
@@ -304,37 +308,86 @@ public class EnemyManager : MonoBehaviour
                 ? gear.damage
                 : defaultGearDamage;
 
+            GearLoadout attackerLoadout =
+                ResolvePlayerGearLoadout(gear);
+
             if (gear == null)
             {
-                Log(
-                    "Gear hit from '" +
-                    other.name +
-                    "' without GearDamage; " +
-                    "using fallback " + defaultGearDamage
-                );
+                Log("Gear hit from '" + other.name +
+                    "' without GearDamage; using fallback " +
+                    defaultGearDamage);
             }
-            else
+
+            if (damage > 0f && attackerLoadout != null)
             {
-                Log(
-                    "Gear hit from '" +
-                    other.name +
-                    "' for " + damage
+                float critChance = Mathf.Clamp(
+                    attackerLoadout.GetEffectValue(
+                        GearSpecialEffect.CriticalChance
+                    ),
+                    0f,
+                    100f
                 );
-            }
-            if(other.name == "sword")
-            {
-                TakeDamage((gear.damage * 3.0f + gear.damage * player.GetComponent<PlayerController>().GetSwingSpeed() / 30.0f)/3.0f);
-                if(takesKnockback && !player.GetComponent<PlayerController>().GetDashing())
+
+                if (critChance >= 100f ||
+                    (critChance > 0f &&
+                     Random.value < critChance / 100f))
                 {
-                    StartCoroutine(KnockbackCoroutine());
+                    damage *= criticalDamageMultiplier;
+
+                    Log("CRITICAL HIT! Damage multiplier " +
+                        criticalDamageMultiplier + "x.");
                 }
-                return;
             }
-            // deal damage to the enemy
-            TakeDamage(damage);
+
+            float actualDamageDealt = ApplyDamage(damage);
+
+            if (actualDamageDealt > 0f &&
+                attackerLoadout != null)
+            {
+                float lifestealPercent = Mathf.Max(
+                    0f,
+                    attackerLoadout.GetEffectValue(
+                        GearSpecialEffect.Lifesteal
+                    )
+                );
+
+                if (lifestealPercent > 0f)
+                {
+                    PlayerHealth attackerHealth =
+                        attackerLoadout
+                            .GetComponentInParent<PlayerHealth>();
+
+                    if (attackerHealth == null)
+                    {
+                        attackerHealth =
+                            attackerLoadout
+                                .GetComponentInChildren<PlayerHealth>(true);
+                    }
+
+                    if (attackerHealth != null)
+                    {
+                        float amountToHeal =
+                            actualDamageDealt *
+                            lifestealPercent / 100f;
+
+                        attackerHealth.Heal(amountToHeal);
+
+                        Log("Lifesteal healed player for " +
+                            amountToHeal);
+                    }
+                    else
+                    {
+                        Debug.LogWarning(
+                            "[Enemy] Lifesteal found GearLoadout " +
+                            "but no PlayerHealth.",
+                            this
+                        );
+                    }
+                }
+            }
+
             return;
         }
-
         if (other.CompareTag("Player"))
         {
             if (dieOnContact)
@@ -353,7 +406,6 @@ public class EnemyManager : MonoBehaviour
                 return;
             }
 
-            // deal damage to the player
             if(!player.GetComponent<PlayerController>().GetInvulnerable())
             {
             Log("Player contact, dealing " + contactDamage);
@@ -388,30 +440,31 @@ public class EnemyManager : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
+        ApplyDamage(amount);
+    }
+
+    private float ApplyDamage(float amount)
+    {
         if (isDead || amount <= 0f)
-            return;
+            return 0f;
 
         float before = health;
 
-        health = Mathf.Max(
-            0f,
-            health - amount
-        );
+        health = Mathf.Max(0f, health - amount);
 
-        Log(
-            "Took " + amount +
+        float actualDamage = before - health;
+
+        Log("Took " + amount +
             " damage. Health " +
-            before + " -> " + health
-        );
+            before + " -> " + health);
 
         UpdateHealthBar();
 
         if (health <= 0f)
-        {
             Die();
-        }
-    }
 
+        return actualDamage;
+    }
     private void UpdateHealthBar()
     {
         if (healthBar != null)
@@ -421,6 +474,36 @@ public class EnemyManager : MonoBehaviour
             );
         }
     }
+
+    private GearLoadout ResolvePlayerGearLoadout(
+    GearDamage gear)
+    {
+        GearLoadout loadout = gear != null
+            ? gear.GetComponentInParent<GearLoadout>()
+            : null;
+
+        if (loadout == null && player != null)
+        {
+            loadout = player.GetComponent<GearLoadout>();
+
+            if (loadout == null)
+            {
+                loadout =
+                    player.GetComponentInChildren<GearLoadout>(
+                        true
+                    );
+            }
+
+            if (loadout == null)
+            {
+                loadout =
+                    player.GetComponentInParent<GearLoadout>();
+            }
+        }
+
+        return loadout;
+    }
+
     private void Die()
     {
         if (isDead)

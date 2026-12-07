@@ -27,12 +27,20 @@ public enum GearSpecialEffect
     None,
     Lifesteal,
     CriticalChance,
-    Thorns,
-    BurnChance,
-    PoisonChance,
     AttackPercent,
     DefensePercent,
-    HealthPercent
+    HealthPercent,
+    DamageNullificationChance, 
+    MovementSpeed
+}
+
+[System.Serializable]
+public class GearEffectBonus
+{
+    public GearSpecialEffect effect = GearSpecialEffect.None;
+
+    [Tooltip("Whole-number percentage: 15 means 15%.")]
+    public float value = 0f;
 }
 
 public enum GearEffectDuration
@@ -68,26 +76,24 @@ public class GearReward : ScriptableObject
     public int bonusDefense = 0;
 
     [Header("Special Effect")]
-    public GearSpecialEffect specialEffect =
-        GearSpecialEffect.None;
+    public GearSpecialEffect specialEffect = GearSpecialEffect.None;
 
     [Tooltip("Percent values use whole numbers: 15 means 15%.")]
-    [Min(0f)]
-    public float effectValue = 0f;
+    [Min(0f)] public float effectValue = 0f;
+
+    [Header("Additional Special Effects (Optional)")]
+    [Tooltip("A single reward can give +ATK%, +DEF%, +HP%, +Move Speed%, etc. together.")]
+    public GearEffectBonus[] additionalEffects = new GearEffectBonus[0];
 
     [Header("Effect Duration (Kind = Effect only)")]
-    public GearEffectDuration durationType =
-        GearEffectDuration.Permanent;
+    public GearEffectDuration durationType = GearEffectDuration.Permanent;
 
     [Tooltip("Active from the start of the next wave for this many seconds, or until that wave ends.")]
-    [Min(0.1f)]
-    public float durationSeconds = 15f;
+    [Min(0.1f)] public float durationSeconds = 15f;
 
     [Tooltip("Active for this many entire waves, beginning with the next wave.")]
-    [Min(1)]
-    public int durationWaves = 2;
+    [Min(1)] public int durationWaves = 2;
 
     [Header("Immediate Effect")]
-    [Min(0)]
-    public int restoreHP = 0;
+    [Min(0)] public int restoreHP = 0;
 }
