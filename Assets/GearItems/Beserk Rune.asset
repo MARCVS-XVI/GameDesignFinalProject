@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Beserk Rune
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Beserk Rune
-  description: The energy given off feels wrong.
+  description: The energy given off feels powerful but wrong.
   kind: 1
   rarity: 2
   slot: 3

@@ -8443,7 +8443,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4d9aeffb86bd3574daacfc1994160d98, type: 2}
   - {fileID: 11400000, guid: 5620e72ce910fe846b32e289a4bd844c, type: 2}
   - {fileID: 11400000, guid: 32b320df9c10e7244b2c96e2d5ff267c, type: 2}
-  _demoLoadout: {fileID: 0}
+  _demoLoadout: {fileID: 1291888508}
   _offerGearAndEffect: 1
   _startingArea: 0
   _exteriorRates:

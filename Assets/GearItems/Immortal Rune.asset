@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Immortal Rune
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
   rewardName: Immortal Rune
-  description: A rune that makes the user unable to be hurt.
+  description: A rune that makes the user unable to be hurt in exchange for a cost.
   kind: 1
   rarity: 2
   slot: 3
