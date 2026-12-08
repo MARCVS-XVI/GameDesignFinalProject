@@ -8439,6 +8439,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a9bbd5df59034e049a8db9184074af52, type: 2}
   - {fileID: 11400000, guid: 50d34a37e2d30824cbbaa9008cb1ffcc, type: 2}
   - {fileID: 11400000, guid: ea8e93641ba2a8a43ad0563f5fbe7a6a, type: 2}
+  - {fileID: 11400000, guid: 79d9035203dfe7d4eb2a24304d9bf456, type: 2}
+  - {fileID: 11400000, guid: 4d9aeffb86bd3574daacfc1994160d98, type: 2}
+  - {fileID: 11400000, guid: 5620e72ce910fe846b32e289a4bd844c, type: 2}
+  - {fileID: 11400000, guid: 32b320df9c10e7244b2c96e2d5ff267c, type: 2}
   _demoLoadout: {fileID: 0}
   _offerGearAndEffect: 1
   _startingArea: 0
