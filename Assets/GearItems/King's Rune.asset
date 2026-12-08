@@ -23,10 +23,10 @@ MonoBehaviour:
   bonusHP: 0
   bonusAttack: 0
   bonusDefense: 0
-  specialEffect: 5
+  specialEffect: 3
   effectValue: 25
   additionalEffects:
-  - effect: 3
+  - effect: 5
     value: 25
   - effect: 4
     value: 25
