@@ -14,7 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Instructions.unity
     guid: dbd617118f0fe9842973d3774f627c7c
-  - enabled: 0
+  - enabled: 1
     path: Assets/Scenes/Credits.unity
     guid: 25857b5635be3fd4fadd343e8115eb19
   - enabled: 1
@@ -29,5 +29,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Loss.unity
     guid: 99821e607183e63459294e27d203f386
+  - enabled: 1
+    path: Assets/Scenes/Narrative.unity
+    guid: 7c2a884c70786b7498d8819c52d4b4fd
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
