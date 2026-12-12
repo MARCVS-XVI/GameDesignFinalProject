@@ -9,13 +9,21 @@ public class SceneChanger : MonoBehaviour
         SceneManager.LoadScene("Title");
     }
 
+    public void LoadNarrativeScreen()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("Narrative");
+    }
+
     public void LoadInstructionsScreen()
     {
+        Time.timeScale = 1f;
         SceneManager.LoadScene("Instructions");
     }
 
     public void LoadCreditsScreen()
     {
+        Time.timeScale = 1f;
         SceneManager.LoadScene("Credits");
     }
 
@@ -48,5 +56,4 @@ public class SceneChanger : MonoBehaviour
         UnityEditor.EditorApplication.isPlaying = false;
         #endif
     }
-
 }
