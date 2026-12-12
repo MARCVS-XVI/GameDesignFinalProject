@@ -8323,13 +8323,13 @@ MonoBehaviour:
     - numberOfEnemies: 10
       enemiesPerSpawn: 3
       spawnDelay: 1
-      enemyPrefab: {fileID: 3316355382207161437, guid: 0d8bff179f52dcc42858744b420e11aa, type: 3}
+      enemyPrefab: {fileID: 3316355382207161437, guid: 0e14b6049b78f7e49ad33ca204a4a427, type: 3}
       enemyMaxHealth: 20
       enemyAttackDamage: 10
     - numberOfEnemies: 10
       enemiesPerSpawn: 1
       spawnDelay: 1
-      enemyPrefab: {fileID: 3316355382207161437, guid: 0d8bff179f52dcc42858744b420e11aa, type: 3}
+      enemyPrefab: {fileID: 3316355382207161437, guid: e4d389555dc199543a78a5b420b57643, type: 3}
       enemyMaxHealth: 25
       enemyAttackDamage: 10
   - levelName: Throne Room
@@ -8347,13 +8347,13 @@ MonoBehaviour:
     - numberOfEnemies: 6
       enemiesPerSpawn: 2
       spawnDelay: 1
-      enemyPrefab: {fileID: 3316355382207161437, guid: 0d8bff179f52dcc42858744b420e11aa, type: 3}
+      enemyPrefab: {fileID: 3316355382207161437, guid: e4d389555dc199543a78a5b420b57643, type: 3}
       enemyMaxHealth: 30
       enemyAttackDamage: 15
     - numberOfEnemies: 8
       enemiesPerSpawn: 2
       spawnDelay: 1
-      enemyPrefab: {fileID: 3316355382207161437, guid: 0d8bff179f52dcc42858744b420e11aa, type: 3}
+      enemyPrefab: {fileID: 3316355382207161437, guid: 0e14b6049b78f7e49ad33ca204a4a427, type: 3}
       enemyMaxHealth: 35
       enemyAttackDamage: 20
     - numberOfEnemies: 1
