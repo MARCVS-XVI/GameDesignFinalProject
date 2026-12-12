@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 public class GearLoadout : MonoBehaviour
@@ -79,6 +80,24 @@ public class GearLoadout : MonoBehaviour
                     flat * (1f + percent / 100f)
                 )
             );
+        }
+    }
+
+    public GearReward GetEquippedReward(GearSlot slot)
+    {
+        switch (slot)
+        {
+            case GearSlot.Sword:
+                return _sword;
+
+            case GearSlot.Shield:
+                return _shield;
+
+            case GearSlot.Armor:
+                return _armor;
+
+            default:
+                return null;
         }
     }
 
