@@ -1,9 +1,9 @@
 using UnityEngine;
 using System.Collections;
+
 public class EnemyManager : MonoBehaviour
 {
-    
-    public enum EnemyTypeEnum {followPlayer, idleAndSprint, Thrower};
+    public enum EnemyTypeEnum { followPlayer, idleAndSprint, Thrower };
     [Header("Enemy Type")]
     public EnemyTypeEnum enemyType;
 
@@ -11,6 +11,14 @@ public class EnemyManager : MonoBehaviour
     [Min(1f)] public float maxHealth = 3f;
 
     public float moveSpeed = 3f;
+
+    [Header("Rotation")]
+    public float turnSpeed = 540f;      // degrees per second
+    public bool faceMovement = true;    // turn toward where it's walking
+
+    [Header("Gravity")]
+    public float gravity = -25f;
+    private float verticalVelocity;
 
     [Header("Attacking the Player")]
     [Min(0f)] public float contactDamage = 1f;
@@ -29,9 +37,10 @@ public class EnemyManager : MonoBehaviour
     [Header("Knockback Behavior")]
     public bool takesKnockback = true;
     public float knockBackDistance = 1.0f;
-    public float knockBackTime = 1.0f;
+    public float knockBackTime = 0.25f;
     private Vector3 knockBackDir;
     private bool beingKnockedBack;
+    private Coroutine knockbackRoutine;
 
     [Header("Health bar")]
     public Vector3 barOffset = new Vector3(0f, 2.2f, 0f);
@@ -43,7 +52,9 @@ public class EnemyManager : MonoBehaviour
     [SerializeField] private float health;
 
     private Transform player;
+    private PlayerController playerController;
     private HealthBar healthBar;
+    private CharacterController controller;
     private float lastHitTime = -999f;
     private float lastAttackTime = -999f;
     private bool isDead = false;
@@ -67,10 +78,7 @@ public class EnemyManager : MonoBehaviour
     {
         if (debugLogs)
         {
-            Debug.Log(
-                "[Enemy] " + name + ": " + message,
-                this
-            );
+            Debug.Log("[Enemy] " + name + ": " + message, this);
         }
     }
 
@@ -78,6 +86,85 @@ public class EnemyManager : MonoBehaviour
     {
         maxHealth = Mathf.Max(1f, maxHealth);
         health = maxHealth;
+
+        controller = GetComponent<CharacterController>();
+    }
+
+    // ---------- Movement (blocked by walls by the CharacterController) ----------
+
+    private void Move(Vector3 delta)
+    {
+        if (controller != null && controller.enabled)
+            controller.Move(delta);
+        else
+            transform.position += delta;
+    }
+
+    private void MoveToward(Vector3 target, float speed, bool turnToward = true)
+    {
+        Vector3 dir = target - transform.position;
+        dir.y = 0f;
+
+        if (dir.sqrMagnitude < 0.0001f) return;
+
+        if (turnToward && faceMovement)
+            FaceDirection(dir);
+
+        Move(Vector3.ClampMagnitude(dir, speed * Time.deltaTime));
+    }
+
+    private void FaceDirection(Vector3 dir)
+    {
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) return;
+
+        Quaternion targetRot = Quaternion.LookRotation(dir);
+
+        transform.rotation = Quaternion.RotateTowards(
+            transform.rotation,
+            targetRot,
+            turnSpeed * Time.deltaTime
+        );
+    }
+
+    // pulls the enemy down to the floor (a CharacterController has no gravity of its own)
+    private void ApplyGravity()
+    {
+        if (controller == null || !controller.enabled) return;
+
+        if (controller.isGrounded && verticalVelocity < 0f)
+            verticalVelocity = -2f;   // small push keeps it stuck to the floor
+        else
+            verticalVelocity += gravity * Time.deltaTime;
+
+        controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);
+    }
+
+    // The solid capsule is what shoves things around, so make it ignore the player,
+    // the player's weapon, and other enemies. The trigger collider is untouched,
+    // so sword hits and contact damage still work.
+    private void IgnoreSolidCollisions(GameObject playerObject)
+    {
+        if (controller == null) return;
+
+        // the player and everything attached to him (including the sword)
+        if (playerObject != null)
+        {
+            foreach (Collider c in playerObject.GetComponentsInChildren<Collider>(true))
+            {
+                if (c != null) Physics.IgnoreCollision(controller, c);
+            }
+        }
+
+        // every other enemy already in the scene (later spawns do the same for this one)
+        foreach (EnemyManager other in FindObjectsByType<EnemyManager>(FindObjectsSortMode.None))
+        {
+            if (other == this) continue;
+
+            CharacterController otherController = other.GetComponent<CharacterController>();
+            if (otherController != null)
+                Physics.IgnoreCollision(controller, otherController);
+        }
     }
 
     public void SetWaveStats(
@@ -89,10 +176,7 @@ public class EnemyManager : MonoBehaviour
 
         maxHealth = Mathf.Max(1f, waveMaxHealth);
 
-        contactDamage = Mathf.Max(
-            0f,
-            waveContactDamage
-        );
+        contactDamage = Mathf.Max(0f, waveContactDamage);
 
         health = maxHealth;
         UpdateHealthBar();
@@ -107,59 +191,57 @@ public class EnemyManager : MonoBehaviour
     private void Start()
     {
         projectileThrowTimer = Random.Range(1f, 3f);
-        GameObject playerObject =
-            GameObject.FindWithTag("Player");
+        GameObject playerObject = GameObject.FindWithTag("Player");
 
         if (playerObject != null)
         {
             player = playerObject.transform;
+            playerController = playerObject.GetComponent<PlayerController>();
 
-            Log(
-                "Found player '" +
-                playerObject.name + "'"
-            );
+            Log("Found player '" + playerObject.name + "'");
         }
         else
         {
             Debug.LogError(
                 "[Enemy] " + name +
-                ": no object tagged 'Player' found, " +
-                "so it won't move.",
+                ": no object tagged 'Player' found, so it won't move.",
                 this
             );
         }
 
-        Collider col = GetComponent<Collider>();
+        IgnoreSolidCollisions(playerObject);
 
-        if (col == null)
+        // a CharacterController counts as a Collider, so look for a trigger among all of them
+        Collider[] cols = GetComponents<Collider>();
+        bool hasTrigger = false;
+
+        foreach (Collider c in cols)
+        {
+            if (c.isTrigger) hasTrigger = true;
+        }
+
+        if (cols.Length == 0)
         {
             Debug.LogError(
-                "[Enemy] " + name +
-                ": no Collider. It can't detect hits.",
+                "[Enemy] " + name + ": no Collider. It can't detect hits.",
                 this
             );
         }
-        else if (!col.isTrigger)
+        else if (!hasTrigger)
         {
             Debug.LogWarning(
                 "[Enemy] " + name +
-                ": collider is not a trigger, " +
-                "so OnTrigger events won't fire.",
+                ": no trigger collider, so OnTrigger events won't fire.",
                 this
             );
         }
 
-        healthBar = HealthBar.Create(
-            transform,
-            barOffset,
-            barSize
-        );
+        healthBar = HealthBar.Create(transform, barOffset, barSize);
 
         if (healthBar == null)
         {
             Debug.LogError(
-                "[Enemy] " + name +
-                ": health bar was not created.",
+                "[Enemy] " + name + ": health bar was not created.",
                 this
             );
         }
@@ -167,32 +249,36 @@ public class EnemyManager : MonoBehaviour
         UpdateHealthBar();
 
         Log(
-            "Spawned. Health " +
-            health + "/" + maxHealth +
+            "Spawned. Health " + health + "/" + maxHealth +
             ", contact damage " + contactDamage
         );
     }
 
     private void Update()
     {
-        if(beingKnockedBack)
+        if (isDead) return;
+
+        ApplyGravity();
+
+        if (beingKnockedBack)
         {
-            transform.Translate(knockBackDir * knockBackDistance / knockBackTime * Time.deltaTime, Space.World);
+            // keeps its facing while being pushed back
+            Move(knockBackDir * knockBackDistance / knockBackTime * Time.deltaTime);
             return;
         }
-        if(enemyType == EnemyTypeEnum.followPlayer)
+
+        if (enemyType == EnemyTypeEnum.followPlayer)
         {
             FollowPlayerBehavior();
         }
-        else if(enemyType == EnemyTypeEnum.idleAndSprint)
+        else if (enemyType == EnemyTypeEnum.idleAndSprint)
         {
             IdleAndSprintBehavior();
         }
-        else if(enemyType == EnemyTypeEnum.Thrower)
+        else if (enemyType == EnemyTypeEnum.Thrower)
         {
             ThrowerBehavior();
         }
-
     }
 
     void FollowPlayerBehavior()
@@ -205,11 +291,7 @@ public class EnemyManager : MonoBehaviour
             player.position.z
         );
 
-        transform.position = Vector3.MoveTowards(
-            transform.position,
-            target,
-            moveSpeed * Time.deltaTime
-        );
+        MoveToward(target, moveSpeed);
     }
 
     void IdleAndSprintBehavior()
@@ -227,11 +309,7 @@ public class EnemyManager : MonoBehaviour
 
         if (lockedOnToPlayer)
         {
-            transform.position = Vector3.MoveTowards(
-                transform.position,
-                playerTarget,
-                sprintSpeed * Time.deltaTime
-            );
+            MoveToward(playerTarget, sprintSpeed);
             return;
         }
 
@@ -243,17 +321,14 @@ public class EnemyManager : MonoBehaviour
             hasIdleTarget = true;
         }
 
-        transform.position = Vector3.MoveTowards(
-            transform.position,
-            idleTarget,
-            moveSpeed * Time.deltaTime
-        );
+        MoveToward(idleTarget, moveSpeed);
     }
 
     void ThrowerBehavior()
     {
         if (player == null) return;
-        if(projectileThrowTimer <=0)
+
+        if (projectileThrowTimer <= 0)
         {
             projectileThrowTimer = Random.Range(1f, 3f);
             Instantiate(projectile, transform.position, transform.rotation);
@@ -261,24 +336,27 @@ public class EnemyManager : MonoBehaviour
 
         projectileThrowTimer -= Time.deltaTime;
 
-        float distanceBetweenPlayerThrower = (player.transform.position-transform.position).magnitude;
+        float distanceBetweenPlayerThrower =
+            (player.position - transform.position).magnitude;
 
         Vector3 target;
-        if(distanceBetweenPlayerThrower < throwerSpacingFromPlayer)
+        if (distanceBetweenPlayerThrower < throwerSpacingFromPlayer)
         {
-            target = player.transform.position + (transform.position - player.transform.position) * 2;
+            target = player.position + (transform.position - player.position) * 2;
         }
         else
-        {target = player.transform.position;}
+        {
+            target = player.position;
+        }
 
         target.y = transform.position.y;
-        transform.position = Vector3.MoveTowards(
-            transform.position,
-            target,
-            moveSpeed * Time.deltaTime
-        );    
+
+        // throwers always face the player, even while backing away
+        FaceDirection(player.position - transform.position);
+
+        MoveToward(target, moveSpeed, false);
     }
-    
+
     private void OnTriggerEnter(Collider other)
     {
         HandleContact(other);
@@ -301,15 +379,11 @@ public class EnemyManager : MonoBehaviour
 
             lastHitTime = Time.time;
 
-            GearDamage gear =
-                other.GetComponentInParent<GearDamage>();
+            GearDamage gear = other.GetComponentInParent<GearDamage>();
 
-            float damage = gear != null
-                ? gear.damage
-                : defaultGearDamage;
+            float damage = gear != null ? gear.damage : defaultGearDamage;
 
-            GearLoadout attackerLoadout =
-                ResolvePlayerGearLoadout(gear);
+            GearLoadout attackerLoadout = ResolvePlayerGearLoadout(gear);
 
             if (gear == null)
             {
@@ -321,16 +395,13 @@ public class EnemyManager : MonoBehaviour
             if (damage > 0f && attackerLoadout != null)
             {
                 float critChance = Mathf.Clamp(
-                    attackerLoadout.GetEffectValue(
-                        GearSpecialEffect.CriticalChance
-                    ),
+                    attackerLoadout.GetEffectValue(GearSpecialEffect.CriticalChance),
                     0f,
                     100f
                 );
 
                 if (critChance >= 100f ||
-                    (critChance > 0f &&
-                     Random.value < critChance / 100f))
+                    (critChance > 0f && Random.value < critChance / 100f))
                 {
                     damage *= criticalDamageMultiplier;
 
@@ -341,45 +412,42 @@ public class EnemyManager : MonoBehaviour
 
             float actualDamageDealt = ApplyDamage(damage);
 
-            if (actualDamageDealt > 0f &&
-                attackerLoadout != null)
+            if (takesKnockback && actualDamageDealt > 0f && !isDead && player != null)
+            {
+                StartKnockback();
+            }
+
+            if (actualDamageDealt > 0f && attackerLoadout != null)
             {
                 float lifestealPercent = Mathf.Max(
                     0f,
-                    attackerLoadout.GetEffectValue(
-                        GearSpecialEffect.Lifesteal
-                    )
+                    attackerLoadout.GetEffectValue(GearSpecialEffect.Lifesteal)
                 );
 
                 if (lifestealPercent > 0f)
                 {
                     PlayerHealth attackerHealth =
-                        attackerLoadout
-                            .GetComponentInParent<PlayerHealth>();
+                        attackerLoadout.GetComponentInParent<PlayerHealth>();
 
                     if (attackerHealth == null)
                     {
                         attackerHealth =
-                            attackerLoadout
-                                .GetComponentInChildren<PlayerHealth>(true);
+                            attackerLoadout.GetComponentInChildren<PlayerHealth>(true);
                     }
 
                     if (attackerHealth != null)
                     {
                         float amountToHeal =
-                            actualDamageDealt *
-                            lifestealPercent / 100f;
+                            actualDamageDealt * lifestealPercent / 100f;
 
-                        attackerHealth.Heal(amountToHeal);
+                        attackerHealth.Heal(amountToHeal, false);
 
-                        Log("Lifesteal healed player for " +
-                            amountToHeal);
+                        Log("Lifesteal healed player for " + amountToHeal);
                     }
                     else
                     {
                         Debug.LogWarning(
-                            "[Enemy] Lifesteal found GearLoadout " +
-                            "but no PlayerHealth.",
+                            "[Enemy] Lifesteal found GearLoadout but no PlayerHealth.",
                             this
                         );
                     }
@@ -388,36 +456,33 @@ public class EnemyManager : MonoBehaviour
 
             return;
         }
+
         if (other.CompareTag("Player"))
         {
             if (dieOnContact)
             {
-                Log(
-                    "Touched player, dieOnContact enabled"
-                );
+                Log("Touched player, dieOnContact enabled");
 
                 Die();
                 return;
             }
 
-            if (Time.time - lastAttackTime <
-                attackCooldown)
+            if (Time.time - lastAttackTime < attackCooldown)
             {
                 return;
             }
 
-            if(!player.GetComponent<PlayerController>().GetInvulnerable())
+            if (playerController != null && playerController.GetInvulnerable())
             {
-            Log("Player contact, dealing " + contactDamage);
-            PlayerHealth playerHealth =
-                other.GetComponentInParent<PlayerHealth>();
+                return;
+            }
+
+            PlayerHealth playerHealth = other.GetComponentInParent<PlayerHealth>();
 
             if (playerHealth == null)
             {
                 Debug.LogWarning(
-                    "[Enemy] " + name +
-                    ": touched '" +
-                    other.name +
+                    "[Enemy] " + name + ": touched '" + other.name +
                     "' but no PlayerHealth was found.",
                     this
                 );
@@ -427,16 +492,11 @@ public class EnemyManager : MonoBehaviour
 
             lastAttackTime = Time.time;
 
-            Log(
-                "Player contact, dealing " +
-                contactDamage
-            );
+            Log("Player contact, dealing " + contactDamage);
 
             playerHealth.TakeDamage(contactDamage);
-            }
         }
     }
-
 
     public void TakeDamage(float amount)
     {
@@ -454,9 +514,7 @@ public class EnemyManager : MonoBehaviour
 
         float actualDamage = before - health;
 
-        Log("Took " + amount +
-            " damage. Health " +
-            before + " -> " + health);
+        Log("Took " + amount + " damage. Health " + before + " -> " + health);
 
         UpdateHealthBar();
 
@@ -465,18 +523,16 @@ public class EnemyManager : MonoBehaviour
 
         return actualDamage;
     }
+
     private void UpdateHealthBar()
     {
         if (healthBar != null)
         {
-            healthBar.SetFill(
-                health / Mathf.Max(1f, maxHealth)
-            );
+            healthBar.SetFill(health / Mathf.Max(1f, maxHealth));
         }
     }
 
-    private GearLoadout ResolvePlayerGearLoadout(
-    GearDamage gear)
+    private GearLoadout ResolvePlayerGearLoadout(GearDamage gear)
     {
         GearLoadout loadout = gear != null
             ? gear.GetComponentInParent<GearLoadout>()
@@ -488,16 +544,12 @@ public class EnemyManager : MonoBehaviour
 
             if (loadout == null)
             {
-                loadout =
-                    player.GetComponentInChildren<GearLoadout>(
-                        true
-                    );
+                loadout = player.GetComponentInChildren<GearLoadout>(true);
             }
 
             if (loadout == null)
             {
-                loadout =
-                    player.GetComponentInParent<GearLoadout>();
+                loadout = player.GetComponentInParent<GearLoadout>();
             }
         }
 
@@ -521,8 +573,7 @@ public class EnemyManager : MonoBehaviour
         {
             Debug.LogWarning(
                 "[Enemy] " + name +
-                ": WaveManager.Instance is null, " +
-                "so this kill won't count.",
+                ": WaveManager.Instance is null, so this kill won't count.",
                 this
             );
         }
@@ -530,19 +581,25 @@ public class EnemyManager : MonoBehaviour
         Destroy(gameObject);
     }
 
+    // ---------- Knockback ----------
+
+    private void StartKnockback()
+    {
+        // restart if already being knocked back
+        if (knockbackRoutine != null) StopCoroutine(knockbackRoutine);
+
+        knockbackRoutine = StartCoroutine(KnockbackCoroutine());
+    }
+
     private IEnumerator KnockbackCoroutine()
     {
-        knockBackDir = transform.position - player.transform.position;
+        knockBackDir = transform.position - player.position;
         knockBackDir.y = 0f;
-        if(beingKnockedBack)
-        {
-            while(beingKnockedBack)
-            {
-                yield return new WaitForSeconds(0.01f);
-            }
-        }
+        knockBackDir.Normalize();
+
         beingKnockedBack = true;
         yield return new WaitForSeconds(knockBackTime);
         beingKnockedBack = false;
+        knockbackRoutine = null;
     }
 }

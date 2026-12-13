@@ -62,6 +62,10 @@ public class GearPullManager : MonoBehaviour
     [SerializeField] private bool _pauseGameplay = true;
     [SerializeField] private GameObject _openButton;
 
+    [Header("Hide While Picking")]
+    [SerializeField] private GameObject[] _hideWhileOpen;
+    private bool[] _hiddenWasActive;
+
     [Header("Rewards")]
     [SerializeField] private GearReward[] _rewardPool;
 
@@ -199,6 +203,8 @@ public class GearPullManager : MonoBehaviour
 
     private void OnDisable()
     {
+        if (_isOpen) RestoreHud();
+
         if (_isOpen && _pauseGameplay)
             Time.timeScale = _oldTimeScale;
 
@@ -357,6 +363,7 @@ public class GearPullManager : MonoBehaviour
         _isOpen = true;
 
         _gearPullPanel.SetActive(true);
+        HideHud();
 
         if (_pauseGameplay)
             Time.timeScale = 0f;
@@ -441,6 +448,7 @@ public class GearPullManager : MonoBehaviour
         _isOpen = false;
 
         _gearPullPanel.SetActive(false);
+        RestoreHud();
 
         HideOpenButton();
 
@@ -625,5 +633,40 @@ public class GearPullManager : MonoBehaviour
         {
             _openButton.SetActive(false);
         }
+    }
+
+        private void HideHud()
+    {
+        if (_hideWhileOpen == null) return;
+
+        _hiddenWasActive = new bool[_hideWhileOpen.Length];
+
+        for (int i = 0; i < _hideWhileOpen.Length; i++)
+        {
+            GameObject go = _hideWhileOpen[i];
+            if (go == null) continue;
+
+            _hiddenWasActive[i] = go.activeSelf;
+            go.SetActive(false);
+        }
+    }
+
+    private void RestoreHud()
+    {
+        if (_hideWhileOpen == null ||
+            _hiddenWasActive == null ||
+            _hiddenWasActive.Length != _hideWhileOpen.Length)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _hideWhileOpen.Length; i++)
+        {
+            GameObject go = _hideWhileOpen[i];
+            if (go != null && _hiddenWasActive[i])
+                go.SetActive(true);
+        }
+
+        _hiddenWasActive = null;
     }
 }

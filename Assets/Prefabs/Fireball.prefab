@@ -4904,6 +4904,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e837965f13c53141b751895b5c27e08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  projectileDamage: 1
+  projectileDamage: 5
   projectileSpeed: 8
-  player: {fileID: 0}

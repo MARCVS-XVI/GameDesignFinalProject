@@ -33,14 +33,17 @@ public class Level
 {
     public string levelName;
     public Transform playerStartPoint;
-    public Door[] exitDoors;
     public Transform[] spawnPoints;
     public Wave[] waves;
+    public Collider areaBounds;
 }
 
 public class WaveManager : MonoBehaviour
 {
     public static WaveManager Instance;
+
+    [Header("Intro")]
+    public CameraFollow cameraFollow;
 
     [Header("Game Progression")]
     public Level[] gameLevels;
@@ -60,6 +63,10 @@ public class WaveManager : MonoBehaviour
     public LayerMask groundLayers = ~0;
     public float telegraphTime = 1f;
 
+    [Header("Ground Snap")]
+    public float groundRayHeight = 1.5f;     // how far above the spawn point the ray starts
+    public float groundRayDistance = 30f;    // how far down it searches
+
     [Header("UI")]
     public TMP_Text statusText;
     public GearPullManager gearPullManager;
@@ -69,6 +76,8 @@ public class WaveManager : MonoBehaviour
     public float endScreenDelay = 2f;
     public string winSceneName = "Win";
     public string lossSceneName = "Loss";
+    public float lossScreenDelay = 3f;      // how long the death animation gets before the Loss screen
+    public GameObject[] hideOnGameEnd;      // StatusText is hidden automatically; add anything else here
 
     [Header("Optional Events")]
     public UnityEvent OnWaveComplete;
@@ -151,9 +160,9 @@ public class WaveManager : MonoBehaviour
         Instance = this;
     }
 
-    private IEnumerator LoadSceneAfterDelay(string sceneName)
+    private IEnumerator LoadSceneAfterDelay(string sceneName, float delay)
     {
-        yield return new WaitForSecondsRealtime(endScreenDelay);
+        yield return new WaitForSecondsRealtime(delay);
 
         Time.timeScale = 0f;
         SceneManager.LoadScene(sceneName, LoadSceneMode.Additive);
@@ -176,16 +185,62 @@ public class WaveManager : MonoBehaviour
         return points[Random.Range(0, points.Length)];
     }
 
+    private void MovePlayerToStart(int levelIndex)
+    {
+        if (player == null || levelIndex < 0 || levelIndex >= gameLevels.Length)
+            return;
+
+        Transform start = gameLevels[levelIndex].playerStartPoint;
+
+        if (start == null)
+        {
+            Warn("Level " + levelIndex + " has no Player Start Point assigned.");
+            return;
+        }
+
+        // CharacterControllers snap back to their old position unless disabled during a teleport
+        CharacterController cc = player.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+
+        player.position = start.position;
+        ApplyBounds(levelIndex);
+
+        Rigidbody rb = player.GetComponent<Rigidbody>();
+        if (rb != null && !rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+        }
+
+        if (cc != null) cc.enabled = true;
+
+        Physics.SyncTransforms();
+
+        Log("Moved player to start point of level " + levelIndex);
+    }
+
+    private IEnumerator StartFirstWave()
+    {
+        // wait for the camera pan to finish and the Knight's view to take over
+        if (cameraFollow != null)
+        {
+            yield return new WaitUntil(() => cameraFollow.IntroFinished);
+        }
+
+        StartWave();
+    }
+
+    // Finds the floor below a point. Used for both spawn markers and enemies.
     private Vector3 GetGroundPosition(Vector3 from)
     {
-        // Start slightly above the point so the ray doesn't begin inside the floor
-        Vector3 origin = from + Vector3.up * 1f;
+        // Start above the point so the ray doesn't begin inside the floor,
+        // but low enough that it doesn't hit a ceiling in the castle interior
+        Vector3 origin = from + Vector3.up * groundRayHeight;
 
         if (Physics.Raycast(
                 origin,
                 Vector3.down,
                 out RaycastHit hit,
-                50f,
+                groundRayDistance,
                 groundLayers,
                 QueryTriggerInteraction.Ignore))
         {
@@ -196,11 +251,19 @@ public class WaveManager : MonoBehaviour
         return from;
     }
 
+    // Spawns just above the floor and lets the enemy's gravity settle it the rest of the way
+    private Vector3 GetSpawnPosition(Vector3 from, GameObject prefab)
+    {
+        return GetGroundPosition(from) + Vector3.up * 0.3f;
+    }
+
     private void SpawnEnemy(Wave wave, Vector3 position, Quaternion rotation, int number)
     {
+        Vector3 spawnPos = GetSpawnPosition(position, wave.enemyPrefab);
+
         GameObject enemy = Instantiate(
             wave.enemyPrefab,
-            position,
+            spawnPos,
             rotation
         );
 
@@ -340,7 +403,11 @@ public class WaveManager : MonoBehaviour
             );
         }
 
-        StartWave();
+        if (cameraFollow == null)
+            cameraFollow = FindFirstObjectByType<CameraFollow>();
+
+        ApplyBounds(0);
+        StartCoroutine(StartFirstWave());
     }
 
     private bool HasValidCurrentWave()
@@ -528,7 +595,7 @@ public class WaveManager : MonoBehaviour
                 offsets.Add(offset);
             }
 
-            // Step 2: show every marker at once, then wait one telegraph
+            // Step 2: show every marker at once on the ground, then wait one telegraph
             if (spawnMarkerPrefab != null && spots.Count > 0)
             {
                 for (int s = 0; s < spots.Count; s++)
@@ -548,7 +615,7 @@ public class WaveManager : MonoBehaviour
                 yield return new WaitForSeconds(telegraphTime);
             }
 
-            // Step 3: spawn the whole group together
+            // Step 3: spawn the whole group together (SpawnEnemy snaps each one to the ground)
             for (int s = 0; s < spots.Count; s++)
             {
                 SpawnEnemy(
@@ -671,42 +738,9 @@ public class WaveManager : MonoBehaviour
 
         if (lastWaveOfLevel)
         {
-            Log(
-                "Level " + currentLevelIndex +
-                " cleared. Opening " +
-                (gameLevels[currentLevelIndex].exitDoors != null
-                    ? gameLevels[currentLevelIndex].exitDoors.Length
-                    : 0) +
-                " exit door(s)"
-            );
+            Log("Level " + currentLevelIndex + " cleared.");
 
             OnLevelComplete?.Invoke();
-
-            Door[] doors =
-                gameLevels[currentLevelIndex].exitDoors;
-
-            if (doors != null)
-            {
-                foreach (Door door in doors)
-                {
-                    if (door != null)
-                    {
-                        Log(
-                            "Opening door '" +
-                            door.name + "'"
-                        );
-
-                        door.Open();
-                    }
-                    else
-                    {
-                        Warn(
-                            "Skipped an empty Exit Door slot on level " +
-                            currentLevelIndex
-                        );
-                    }
-                }
-            }
 
             // Advance to the next area.
             currentLevelIndex++;
@@ -723,7 +757,7 @@ public class WaveManager : MonoBehaviour
             );
 
             ShowStatus(
-                "Area cleared! Head through the door."
+                "Walk forward to move to the next level!"
             );
         }
 
@@ -823,7 +857,11 @@ public class WaveManager : MonoBehaviour
             return;
         }
 
+        if (playerEnteredArea) return; // already teleported, ignore repeat triggers
+
         playerEnteredArea = true;
+
+        MovePlayerToStart(currentLevelIndex);
 
         TryBeginNextArea();
     }
@@ -873,11 +911,10 @@ public class WaveManager : MonoBehaviour
 
         Log("GAME WON");
 
-        // ShowStatus("You are the new king!");
-
         OnGameWon?.Invoke();
 
-        StartCoroutine(LoadSceneAfterDelay(winSceneName));
+        HideEndUI();
+        StartCoroutine(LoadSceneAfterDelay(winSceneName, endScreenDelay));
     }
 
     public void PlayerDied()
@@ -896,9 +933,8 @@ public class WaveManager : MonoBehaviour
 
         StopAllCoroutines();
 
-        // ShowStatus("You died...");
-
-        StartCoroutine(LoadSceneAfterDelay(lossSceneName));
+        HideEndUI();
+        StartCoroutine(LoadSceneAfterDelay(lossSceneName, lossScreenDelay));
     }
 
     private void ShowStatus(string message)
@@ -916,5 +952,27 @@ public class WaveManager : MonoBehaviour
         SceneManager.LoadScene(
             SceneManager.GetActiveScene().name
         );
+    }
+
+    private void ApplyBounds(int levelIndex)
+    {
+        if (player == null || levelIndex < 0 || levelIndex >= gameLevels.Length)
+            return;
+
+        PlayerController pc = player.GetComponent<PlayerController>();
+        if (pc != null) pc.areaBounds = gameLevels[levelIndex].areaBounds;
+    }
+
+    private void HideEndUI()
+    {
+        if (statusText != null)
+            statusText.gameObject.SetActive(false);
+
+        if (hideOnGameEnd == null) return;
+
+        foreach (GameObject go in hideOnGameEnd)
+        {
+            if (go != null) go.SetActive(false);
+        }
     }
 }
