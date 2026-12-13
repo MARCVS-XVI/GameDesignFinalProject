@@ -268,6 +268,11 @@ public class PlayerHealth : MonoBehaviour
         isDead = true;
 
         Log("Player died");
+        Animator anim = GetComponentInChildren<Animator>();
+        if (anim != null)
+        {
+            anim.SetTrigger("Die");
+        }
 
         OnDied?.Invoke();
 
