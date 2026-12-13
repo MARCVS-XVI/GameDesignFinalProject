@@ -24,6 +24,9 @@ public class PlayerHealth : MonoBehaviour
     public Vector2 barSize =
         new Vector2(1.6f, 0.2f);
 
+    [Header("Effects")]
+    public HitEffects effects;
+
     [Header("Debug")]
     public bool debugLogs = true;
 
@@ -71,6 +74,16 @@ public class PlayerHealth : MonoBehaviour
         {
             gearLoadout =
                 GetComponentInChildren<GearLoadout>(true);
+        }
+
+        if (effects == null)
+        {
+            effects = GetComponent<HitEffects>();
+        }
+
+        if (effects == null)
+        {
+            effects = GetComponentInChildren<HitEffects>(true);
         }
 
         Log(
@@ -199,6 +212,11 @@ public class PlayerHealth : MonoBehaviour
 
         UpdateUI();
 
+        if (effects != null)
+        {
+            effects.PlayDamage();
+        }
+
         OnDamaged?.Invoke();
 
         if (health <= 0f)
@@ -209,7 +227,8 @@ public class PlayerHealth : MonoBehaviour
         }
     }
 
-    public void Heal(float amount)
+    // showEffect = false is for things that heal constantly, like lifesteal
+    public void Heal(float amount, bool showEffect = true)
     {
         if (isDead)
         {
@@ -234,6 +253,11 @@ public class PlayerHealth : MonoBehaviour
         );
 
         UpdateUI();
+
+        if (showEffect && effects != null && health > before)
+        {
+            effects.PlayHeal();
+        }
     }
 
     public void SetMaxHealth(
@@ -245,6 +269,8 @@ public class PlayerHealth : MonoBehaviour
             maxHealth + " -> " + newMax +
             " (healToFull: " + healToFull + ")"
         );
+
+        float before = health;
 
         maxHealth = Mathf.Max(1f, newMax);
 
@@ -261,6 +287,11 @@ public class PlayerHealth : MonoBehaviour
         );
 
         UpdateUI();
+
+        if (effects != null && health > before)
+        {
+            effects.PlayHeal();
+        }
     }
 
     private void Die()
@@ -268,6 +299,7 @@ public class PlayerHealth : MonoBehaviour
         isDead = true;
 
         Log("Player died");
+
         Animator anim = GetComponentInChildren<Animator>();
         if (anim != null)
         {

@@ -33,7 +33,6 @@ public class Level
 {
     public string levelName;
     public Transform playerStartPoint;
-    // public Door[] exitDoors;
     public Transform[] spawnPoints;
     public Wave[] waves;
     public Collider areaBounds;
@@ -64,6 +63,10 @@ public class WaveManager : MonoBehaviour
     public LayerMask groundLayers = ~0;
     public float telegraphTime = 1f;
 
+    [Header("Ground Snap")]
+    public float groundRayHeight = 1.5f;     // how far above the spawn point the ray starts
+    public float groundRayDistance = 30f;    // how far down it searches
+
     [Header("UI")]
     public TMP_Text statusText;
     public GearPullManager gearPullManager;
@@ -74,7 +77,7 @@ public class WaveManager : MonoBehaviour
     public string winSceneName = "Win";
     public string lossSceneName = "Loss";
     public float lossScreenDelay = 3f;      // how long the death animation gets before the Loss screen
-    public GameObject[] hideOnGameEnd;      // StatusText, and anything else to hide
+    public GameObject[] hideOnGameEnd;      // StatusText is hidden automatically; add anything else here
 
     [Header("Optional Events")]
     public UnityEvent OnWaveComplete;
@@ -226,16 +229,18 @@ public class WaveManager : MonoBehaviour
         StartWave();
     }
 
+    // Finds the floor below a point. Used for both spawn markers and enemies.
     private Vector3 GetGroundPosition(Vector3 from)
     {
-        // Start slightly above the point so the ray doesn't begin inside the floor
-        Vector3 origin = from + Vector3.up * 1f;
+        // Start above the point so the ray doesn't begin inside the floor,
+        // but low enough that it doesn't hit a ceiling in the castle interior
+        Vector3 origin = from + Vector3.up * groundRayHeight;
 
         if (Physics.Raycast(
                 origin,
                 Vector3.down,
                 out RaycastHit hit,
-                50f,
+                groundRayDistance,
                 groundLayers,
                 QueryTriggerInteraction.Ignore))
         {
@@ -246,11 +251,19 @@ public class WaveManager : MonoBehaviour
         return from;
     }
 
+    // Spawns just above the floor and lets the enemy's gravity settle it the rest of the way
+    private Vector3 GetSpawnPosition(Vector3 from, GameObject prefab)
+    {
+        return GetGroundPosition(from) + Vector3.up * 0.3f;
+    }
+
     private void SpawnEnemy(Wave wave, Vector3 position, Quaternion rotation, int number)
     {
+        Vector3 spawnPos = GetSpawnPosition(position, wave.enemyPrefab);
+
         GameObject enemy = Instantiate(
             wave.enemyPrefab,
-            position,
+            spawnPos,
             rotation
         );
 
@@ -582,7 +595,7 @@ public class WaveManager : MonoBehaviour
                 offsets.Add(offset);
             }
 
-            // Step 2: show every marker at once, then wait one telegraph
+            // Step 2: show every marker at once on the ground, then wait one telegraph
             if (spawnMarkerPrefab != null && spots.Count > 0)
             {
                 for (int s = 0; s < spots.Count; s++)
@@ -602,7 +615,7 @@ public class WaveManager : MonoBehaviour
                 yield return new WaitForSeconds(telegraphTime);
             }
 
-            // Step 3: spawn the whole group together
+            // Step 3: spawn the whole group together (SpawnEnemy snaps each one to the ground)
             for (int s = 0; s < spots.Count; s++)
             {
                 SpawnEnemy(
@@ -725,6 +738,7 @@ public class WaveManager : MonoBehaviour
 
         if (lastWaveOfLevel)
         {
+            Log("Level " + currentLevelIndex + " cleared.");
 
             OnLevelComplete?.Invoke();
 
@@ -842,7 +856,7 @@ public class WaveManager : MonoBehaviour
 
             return;
         }
-        
+
         if (playerEnteredArea) return; // already teleported, ignore repeat triggers
 
         playerEnteredArea = true;
@@ -897,8 +911,6 @@ public class WaveManager : MonoBehaviour
 
         Log("GAME WON");
 
-        // ShowStatus("You are the new king!");
-
         OnGameWon?.Invoke();
 
         HideEndUI();
@@ -920,8 +932,6 @@ public class WaveManager : MonoBehaviour
         Log("GAME LOST");
 
         StopAllCoroutines();
-
-        // ShowStatus("You died...");
 
         HideEndUI();
         StartCoroutine(LoadSceneAfterDelay(lossSceneName, lossScreenDelay));
