@@ -814,7 +814,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "- BGM:\n\t- Dark Fantasy Ambient (Dungeon Synth) (Piano verse.) by DeusLower\n\t-
     Stellar Guardian (Medieval Music) by DeusLower\n\t- Lanterns Through the Fog
-    by \tDarkJustice\n\n- SFX:\n\t-  "
+    by \tDarkJustice\n\n- SFX:\n\t- Healing Magic (2) by Yodguard\n\t- Pain Sounds
+    (Male) - 02. Damage Grunt by VoiceBosch "
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
   m_sharedMaterial: {fileID: 2164040, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
@@ -841,8 +842,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 40
-  m_fontSizeBase: 40
+  m_fontSize: 35
+  m_fontSizeBase: 35
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -953,8 +954,9 @@ MonoBehaviour:
       m_Calls: []
   m_text: "- Castle Background by Liminal Games\n- BG Art for Narrative Screen by
     Katrice (Mae's Niece)\n- Castle Model by Mitchell via Blender\n- Fantasy Lowpoly
-    Pack (Demo) by Black Rose Developers\n\n- Dark Ages UI by Hypnobius\n- Brotheric,
-    Religath, BlackChancery Font from 1001fonts.com\n "
+    Pack (Demo) by Black Rose Developers\n- Character Adventurers + Animations by
+    Kay Lousberg\n- Fantasy Royals + Army by Standout 7\n\n- Dark Ages UI by Hypnobius\n-
+    Brotheric, Religath, BlackChancery Font from 1001fonts.com\n "
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
   m_sharedMaterial: {fileID: 2164040, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
@@ -981,8 +983,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 40
-  m_fontSizeBase: 40
+  m_fontSize: 35
+  m_fontSizeBase: 35
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -1496,7 +1498,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0.0000090599, y: 0.0000097752}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 81.9666, y: 60.715}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1827630279
