@@ -91,6 +91,9 @@ public class PlayerController : MonoBehaviour
         previousSpinRotation = transform.rotation;
 
         spins = new List<float>();
+
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb != null) rb.maxDepenetrationVelocity = 2f;
     }
 
     //sword faces mouse

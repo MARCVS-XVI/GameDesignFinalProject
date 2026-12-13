@@ -814,7 +814,7 @@ GameObject:
   - component: {fileID: 425135894831342053}
   - component: {fileID: 5839811720393527062}
   m_Layer: 0
-  m_Name: King
+  m_Name: King OG
   m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
