@@ -6,6 +6,10 @@ public class PlayerController : MonoBehaviour
 {
     [Header("Main Camera")]
     [SerializeField] private Camera mainCam;
+
+    [Header("Area Border")]
+    public Collider areaBounds;
+
     [Header("Player Movement")]
     [SerializeField] private float maxSpeed = 6.0f;
     [SerializeField] private float movementAccel = 40.0f;
@@ -13,6 +17,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float dashLength = 6.0f;
     [SerializeField] private float dashTime = 0.25f;
     [SerializeField] private float dashCooldown = 0.5f;
+
     [Header("Gear Movement Speed")]
     [SerializeField] private GearLoadout gearLoadout;
 
@@ -49,15 +54,16 @@ public class PlayerController : MonoBehaviour
     private Quaternion prevSwordRotation;
     private Vector3 swordInertia;
     private float prevSwingSpeed;
+
     [Header("Player Gear")]
     [SerializeField] private GameObject gearAttack1;
     [SerializeField] private GameObject gearAttack2;
     [SerializeField] private GameObject gearAttack3;    
 
-
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
+
         mouseDir = InputSystem.actions.FindAction("MousePos");
         inputMoveDir = InputSystem.actions.FindAction("Move");
         dashButton = InputSystem.actions.FindAction("Dash", true);
@@ -240,7 +246,10 @@ public class PlayerController : MonoBehaviour
         {
         Movement();
         }
+
+        KeepInBounds();
     }
+
     private IEnumerator MakeInvulnerableForFrames(float seconds)
     {
         invulnerable = true;
@@ -282,6 +291,20 @@ public class PlayerController : MonoBehaviour
         if(dashing)
         {return -75.0f;}
         return prevSwingSpeed;
+    }
+
+    private void KeepInBounds()
+    {
+        if (areaBounds == null) return;
+
+        Vector3 p = transform.position;
+        Vector3 closest = areaBounds.ClosestPoint(p);
+
+        if (closest != p)
+        {
+            closest.y = p.y;   // only clamp sideways
+            transform.position = closest;
+        }
     }
 //end of class
 }

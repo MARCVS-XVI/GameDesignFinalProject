@@ -33,14 +33,18 @@ public class Level
 {
     public string levelName;
     public Transform playerStartPoint;
-    public Door[] exitDoors;
+    // public Door[] exitDoors;
     public Transform[] spawnPoints;
     public Wave[] waves;
+    public Collider areaBounds;
 }
 
 public class WaveManager : MonoBehaviour
 {
     public static WaveManager Instance;
+
+    [Header("Intro")]
+    public CameraFollow cameraFollow;
 
     [Header("Game Progression")]
     public Level[] gameLevels;
@@ -69,6 +73,8 @@ public class WaveManager : MonoBehaviour
     public float endScreenDelay = 2f;
     public string winSceneName = "Win";
     public string lossSceneName = "Loss";
+    public float lossScreenDelay = 3f;      // how long the death animation gets before the Loss screen
+    public GameObject[] hideOnGameEnd;      // StatusText, and anything else to hide
 
     [Header("Optional Events")]
     public UnityEvent OnWaveComplete;
@@ -151,9 +157,9 @@ public class WaveManager : MonoBehaviour
         Instance = this;
     }
 
-    private IEnumerator LoadSceneAfterDelay(string sceneName)
+    private IEnumerator LoadSceneAfterDelay(string sceneName, float delay)
     {
-        yield return new WaitForSecondsRealtime(endScreenDelay);
+        yield return new WaitForSecondsRealtime(delay);
 
         Time.timeScale = 0f;
         SceneManager.LoadScene(sceneName, LoadSceneMode.Additive);
@@ -174,6 +180,50 @@ public class WaveManager : MonoBehaviour
 
         // Fall back to any spawn point if none are far enough
         return points[Random.Range(0, points.Length)];
+    }
+
+    private void MovePlayerToStart(int levelIndex)
+    {
+        if (player == null || levelIndex < 0 || levelIndex >= gameLevels.Length)
+            return;
+
+        Transform start = gameLevels[levelIndex].playerStartPoint;
+
+        if (start == null)
+        {
+            Warn("Level " + levelIndex + " has no Player Start Point assigned.");
+            return;
+        }
+
+        // CharacterControllers snap back to their old position unless disabled during a teleport
+        CharacterController cc = player.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+
+        player.position = start.position;
+        ApplyBounds(levelIndex);
+
+        Rigidbody rb = player.GetComponent<Rigidbody>();
+        if (rb != null && !rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+        }
+
+        if (cc != null) cc.enabled = true;
+
+        Physics.SyncTransforms();
+
+        Log("Moved player to start point of level " + levelIndex);
+    }
+
+    private IEnumerator StartFirstWave()
+    {
+        // wait for the camera pan to finish and the Knight's view to take over
+        if (cameraFollow != null)
+        {
+            yield return new WaitUntil(() => cameraFollow.IntroFinished);
+        }
+
+        StartWave();
     }
 
     private Vector3 GetGroundPosition(Vector3 from)
@@ -340,7 +390,11 @@ public class WaveManager : MonoBehaviour
             );
         }
 
-        StartWave();
+        if (cameraFollow == null)
+            cameraFollow = FindFirstObjectByType<CameraFollow>();
+
+        ApplyBounds(0);
+        StartCoroutine(StartFirstWave());
     }
 
     private bool HasValidCurrentWave()
@@ -671,42 +725,8 @@ public class WaveManager : MonoBehaviour
 
         if (lastWaveOfLevel)
         {
-            Log(
-                "Level " + currentLevelIndex +
-                " cleared. Opening " +
-                (gameLevels[currentLevelIndex].exitDoors != null
-                    ? gameLevels[currentLevelIndex].exitDoors.Length
-                    : 0) +
-                " exit door(s)"
-            );
 
             OnLevelComplete?.Invoke();
-
-            Door[] doors =
-                gameLevels[currentLevelIndex].exitDoors;
-
-            if (doors != null)
-            {
-                foreach (Door door in doors)
-                {
-                    if (door != null)
-                    {
-                        Log(
-                            "Opening door '" +
-                            door.name + "'"
-                        );
-
-                        door.Open();
-                    }
-                    else
-                    {
-                        Warn(
-                            "Skipped an empty Exit Door slot on level " +
-                            currentLevelIndex
-                        );
-                    }
-                }
-            }
 
             // Advance to the next area.
             currentLevelIndex++;
@@ -723,7 +743,7 @@ public class WaveManager : MonoBehaviour
             );
 
             ShowStatus(
-                "Area cleared! Head through the door."
+                "Walk forward to move to the next level!"
             );
         }
 
@@ -822,8 +842,12 @@ public class WaveManager : MonoBehaviour
 
             return;
         }
+        
+        if (playerEnteredArea) return; // already teleported, ignore repeat triggers
 
         playerEnteredArea = true;
+
+        MovePlayerToStart(currentLevelIndex);
 
         TryBeginNextArea();
     }
@@ -877,7 +901,8 @@ public class WaveManager : MonoBehaviour
 
         OnGameWon?.Invoke();
 
-        StartCoroutine(LoadSceneAfterDelay(winSceneName));
+        HideEndUI();
+        StartCoroutine(LoadSceneAfterDelay(winSceneName, endScreenDelay));
     }
 
     public void PlayerDied()
@@ -898,7 +923,8 @@ public class WaveManager : MonoBehaviour
 
         // ShowStatus("You died...");
 
-        StartCoroutine(LoadSceneAfterDelay(lossSceneName));
+        HideEndUI();
+        StartCoroutine(LoadSceneAfterDelay(lossSceneName, lossScreenDelay));
     }
 
     private void ShowStatus(string message)
@@ -916,5 +942,27 @@ public class WaveManager : MonoBehaviour
         SceneManager.LoadScene(
             SceneManager.GetActiveScene().name
         );
+    }
+
+    private void ApplyBounds(int levelIndex)
+    {
+        if (player == null || levelIndex < 0 || levelIndex >= gameLevels.Length)
+            return;
+
+        PlayerController pc = player.GetComponent<PlayerController>();
+        if (pc != null) pc.areaBounds = gameLevels[levelIndex].areaBounds;
+    }
+
+    private void HideEndUI()
+    {
+        if (statusText != null)
+            statusText.gameObject.SetActive(false);
+
+        if (hideOnGameEnd == null) return;
+
+        foreach (GameObject go in hideOnGameEnd)
+        {
+            if (go != null) go.SetActive(false);
+        }
     }
 }
