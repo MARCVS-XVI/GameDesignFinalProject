@@ -3,7 +3,77 @@ guid: fc3ad36776f62e9448a7fe2c2165e064
 ModelImporter:
   serializedVersion: 24501
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CLEANsTONEFLOOR
+    second: {fileID: 2100000, guid: 1326906bd61878d40a45b285860c0f5a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gold
+    second: {fileID: 2100000, guid: 55a5abf48f901e349a5cb8aa2f4eb1e1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: StoneTiled
+    second: {fileID: 2100000, guid: c581f7b866f422943b09abf4c6e8e0eb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WOOD
+    second: {fileID: 2100000, guid: a34c02bae4142df41814e9a82488124d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WornWoodTile
+    second: {fileID: 2100000, guid: 37fc32cf93674904e8df4ef28a19a286, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fabric
+    second: {fileID: 2100000, guid: 9ab985ecc30d17a45b8dad8c186e2389, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: marbel
+    second: {fileID: 2100000, guid: deba49fcb1651d64c8bfb2bd4f52211b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: metal
+    second: {fileID: 2100000, guid: ff84bb4644f7f2c4b97e5bb027e69fe5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: muddyConcrete
+    second: {fileID: 2100000, guid: 1bc0766b7acc15c46917afb509b49b03, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: rockWall
+    second: {fileID: 2100000, guid: fd85e680277b00c44b5db27a7de551fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: rug1
+    second: {fileID: 2100000, guid: 796ba2b667747b649ac2deb7c9546a6c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: squareTile
+    second: {fileID: 2100000, guid: 0cabc066ecafe3f46a67574c17f6d43f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: tapestry
+    second: {fileID: 2100000, guid: 5f65c30306d29854cb87c2494ff6409f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: water
+    second: {fileID: 2100000, guid: c320365655ba2c3429d83b099755f21b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
