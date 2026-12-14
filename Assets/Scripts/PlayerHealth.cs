@@ -27,6 +27,18 @@ public class PlayerHealth : MonoBehaviour
     [Header("Effects")]
     public HitEffects effects;
 
+    [Header("Floating Damage Text")]
+
+    [SerializeField]
+    private bool showCombatText = true;
+
+    [SerializeField]
+    private bool showHealingNumbers = true;
+
+    [SerializeField]
+    private Vector3 combatTextOffset =
+        new Vector3(0f, 2.75f, 0f);
+
     [Header("Debug")]
     public bool debugLogs = true;
 
@@ -177,7 +189,13 @@ public class PlayerHealth : MonoBehaviour
                     amount + " damage (chance " +
                     nullifyChance + "%).");
 
-                return;
+                if (showCombatText)
+                {
+                    FloatingDamageNumber.ShowBlocked(
+                        transform.position + combatTextOffset
+                    );
+                }
+                    return;
             }
         }
 
@@ -202,6 +220,16 @@ public class PlayerHealth : MonoBehaviour
             0f,
             health - appliedDamage
         );
+
+        float actualDamageTaken = before - health;
+
+        if (showCombatText && actualDamageTaken > 0f)
+        {
+            FloatingDamageNumber.ShowPlayerDamage(
+                transform.position + combatTextOffset,
+                actualDamageTaken
+            );
+        }
 
         Log(
             "Incoming " + amount +
@@ -241,10 +269,23 @@ public class PlayerHealth : MonoBehaviour
 
         float before = health;
 
-        health = Mathf.Min(
-            maxHealth,
-            health + amount
+        health = Mathf.Clamp(
+            health + amount,
+            0f,
+            maxHealth
         );
+
+        float actualHealing = health - before;
+
+        if (showCombatText &&
+            showHealingNumbers &&
+            actualHealing > 0f)
+        {
+            FloatingDamageNumber.ShowHealing(
+                transform.position + combatTextOffset,
+                actualHealing
+            );
+        }
 
         Log(
             "Healed " + amount +

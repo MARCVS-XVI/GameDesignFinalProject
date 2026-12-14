@@ -82,7 +82,23 @@ public class GearLoadout : MonoBehaviour
             );
         }
     }
+    public float AttackExact
+    {
+        get
+        {
+            float flat = _baseAttack +
+                SumBonuses(r => r.bonusAttack);
 
+            float percent = GetEffectValue(
+                GearSpecialEffect.AttackPercent
+            );
+
+            return Mathf.Max(
+                0f,
+                flat * (1f + percent / 100f)
+            );
+        }
+    }
     public GearReward GetEquippedReward(GearSlot slot)
     {
         switch (slot)
@@ -535,7 +551,7 @@ public class GearLoadout : MonoBehaviour
         foreach (GearDamage source in sources)
         {
             if (source != null)
-                source.damage = Attack;
+                source.damage = AttackExact;
         }
     }
 

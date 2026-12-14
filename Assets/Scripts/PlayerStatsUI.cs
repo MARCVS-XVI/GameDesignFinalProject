@@ -97,8 +97,8 @@ public class PlayerStatsUI : MonoBehaviour
         if (attackText != null)
         {
             attackText.text = gearLoadout != null
-                ? $"ATK: {gearLoadout.Attack}"
-                : "ATK: --";
+            ? $"ATK: {gearLoadout.AttackExact:0.##}"
+            : "ATK: --";
         }
     }
 

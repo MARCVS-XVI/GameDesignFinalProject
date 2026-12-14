@@ -46,6 +46,10 @@ public class EnemyManager : MonoBehaviour
     public Vector3 barOffset = new Vector3(0f, 2.2f, 0f);
     public Vector2 barSize = new Vector2(1.2f, 0.15f);
 
+    [Header("Floating Damage Numbers")]
+    [SerializeField] private bool showDamageNumbers = true;
+    [SerializeField] private Vector3 damageNumberOffset = new Vector3(0f, 2.75f, 0f);
+
     [Header("Debug")]
     public bool debugLogs = true;
 
@@ -392,6 +396,8 @@ public class EnemyManager : MonoBehaviour
                     defaultGearDamage);
             }
 
+            bool wasCritical = false;
+
             if (damage > 0f && attackerLoadout != null)
             {
                 float critChance = Mathf.Clamp(
@@ -405,12 +411,15 @@ public class EnemyManager : MonoBehaviour
                 {
                     damage *= criticalDamageMultiplier;
 
+                    wasCritical = true;
+
                     Log("CRITICAL HIT! Damage multiplier " +
                         criticalDamageMultiplier + "x.");
                 }
             }
 
-            float actualDamageDealt = ApplyDamage(damage);
+            float actualDamageDealt = ApplyDamage(damage, wasCritical);
+
 
             if (takesKnockback && actualDamageDealt > 0f && !isDead && player != null)
             {
@@ -503,7 +512,7 @@ public class EnemyManager : MonoBehaviour
         ApplyDamage(amount);
     }
 
-    private float ApplyDamage(float amount)
+    private float ApplyDamage(float amount, bool critical = false)
     {
         if (isDead || amount <= 0f)
             return 0f;
@@ -514,12 +523,27 @@ public class EnemyManager : MonoBehaviour
 
         float actualDamage = before - health;
 
-        Log("Took " + amount + " damage. Health " + before + " -> " + health);
+        if (showDamageNumbers && actualDamage > 0f)
+        {
+            FloatingDamageNumber.ShowDamage(
+                transform.position + damageNumberOffset,
+                actualDamage,
+                critical
+            );
+        }
+
+        Log(
+            "Took " + amount +
+            " damage. Health " +
+            before + " -> " + health
+        );
 
         UpdateHealthBar();
 
         if (health <= 0f)
+        {
             Die();
+        }
 
         return actualDamage;
     }
