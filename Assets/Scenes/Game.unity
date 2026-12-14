@@ -7330,6 +7330,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a98fc7d4746697d4b8348057ae999239, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1400908622}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a98fc7d4746697d4b8348057ae999239, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1400908623}
   m_SourcePrefab: {fileID: 100100000, guid: a98fc7d4746697d4b8348057ae999239, type: 3}
 --- !u!1 &1400908614 stripped
 GameObject:
@@ -7527,6 +7530,20 @@ MonoBehaviour:
   healVolume: 0.5
   minPitch: 0.95
   maxPitch: 1.05
+--- !u!114 &1400908623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1400908614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46411471113fc994889d3023143aa429, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DevScript
+  playerLoadout: {fileID: 1400908617}
+  devItem: {fileID: 11400000, guid: da9c50b8c9b94af4cb3b904cedc46102, type: 2}
 --- !u!1 &1403664389
 GameObject:
   m_ObjectHideFlags: 0

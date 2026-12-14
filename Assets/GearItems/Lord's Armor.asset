@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0583cf4ea923d7c40abeedd6d76539e8, type: 3}
   m_Name: Lord's Armor
   m_EditorClassIdentifier: Assembly-CSharp::GearReward
-  rewardName: New Reward
+  rewardName: Lord's Armor
   description: The wearer feels lighter when wearing this.
   kind: 0
   rarity: 3
