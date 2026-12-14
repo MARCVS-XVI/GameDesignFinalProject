@@ -16,7 +16,7 @@ public class PauseManager : MonoBehaviour
             return;
         }
 
-        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (Keyboard.current.pKey.wasPressedThisFrame)
         {
             if (SceneManager.GetSceneByName("Pause").isLoaded)
             {
