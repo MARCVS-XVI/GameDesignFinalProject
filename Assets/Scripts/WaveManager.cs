@@ -106,6 +106,8 @@ public class WaveManager : MonoBehaviour
     public bool IsWaitingForGearSelection =>
         waitingForGearSelection;
 
+    public bool IsGameOver => gameOver;
+
     public float minSpawnDistanceFromPlayer = 6f;
 
     private void Log(string msg)

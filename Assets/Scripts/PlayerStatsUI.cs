@@ -10,6 +10,7 @@ public class PlayerStatsUI : MonoBehaviour
     [Header("Gameplay HUD")]
     [SerializeField] private TMP_Text hpText;
     [SerializeField] private TMP_Text attackText;
+    [SerializeField] private TMP_Text defenseText;
 
     [Header("Gear Pull Panel")]
     [SerializeField] private GameObject gearPullPanel;
@@ -90,15 +91,22 @@ public class PlayerStatsUI : MonoBehaviour
         if (hpText != null)
         {
             hpText.text = playerHealth != null
-                ? $"HP: {playerHealth.CurrentHealth:0.#} / {playerHealth.maxHealth:0.#}"
-                : "HP: -- / --";
+                ? $"HP- {playerHealth.CurrentHealth:0.#} / {playerHealth.maxHealth:0.#}"
+                : "HP- -- / --";
         }
 
         if (attackText != null)
         {
             attackText.text = gearLoadout != null
-            ? $"ATK: {gearLoadout.AttackExact:0.##}"
-            : "ATK: --";
+                ? $"ATK- {gearLoadout.Attack}"
+                : "ATK- --";
+        }
+
+        if (defenseText != null)
+        {
+            defenseText.text = gearLoadout != null
+                ? $"DEF- {gearLoadout.Defense}"
+                : "DEF- --";
         }
     }
 
