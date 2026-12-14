@@ -3,7 +3,12 @@ using System.Collections;
 
 public class EnemyManager : MonoBehaviour
 {
+<<<<<<< Updated upstream
     public enum EnemyTypeEnum { followPlayer, idleAndSprint, Thrower };
+=======
+    
+    public enum EnemyTypeEnum {followPlayer, idleAndSprint, Thrower, NoBehavior};
+>>>>>>> Stashed changes
     [Header("Enemy Type")]
     public EnemyTypeEnum enemyType;
 
@@ -275,7 +280,15 @@ public class EnemyManager : MonoBehaviour
         {
             FollowPlayerBehavior();
         }
+<<<<<<< Updated upstream
         else if (enemyType == EnemyTypeEnum.idleAndSprint)
+=======
+        else if(enemyType == EnemyTypeEnum.NoBehavior)
+        {
+            return;
+        }
+        else if(enemyType == EnemyTypeEnum.idleAndSprint)
+>>>>>>> Stashed changes
         {
             IdleAndSprintBehavior();
         }

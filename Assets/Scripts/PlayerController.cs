@@ -143,7 +143,7 @@ public class PlayerController : MonoBehaviour
             UpdateDizzinessUI();
         }
 
-        if(dizziness > 1.25f)
+        if(dizziness > 1.10f)
         {overcomeWithDizziness = true;}
         if(overcomeWithDizziness && dizziness < .75f)
         {
