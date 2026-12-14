@@ -2031,7 +2031,7 @@ MonoBehaviour:
   blendTime: 1.5
   allowSkip: 0
   followSmoothTime: 0.1
-  zoomSpeed: 0
+  zoomSpeed: 5
   obstacleMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -8054,13 +8054,13 @@ MonoBehaviour:
       enemiesPerSpawn: 3
       spawnDelay: 1
       enemyPrefab: {fileID: 5016583740417842135, guid: b5be42a1c58bc4c4ea4dc27a8eda8b7c, type: 3}
-      enemyMaxHealth: 100
-      enemyAttackDamage: 25
+      enemyMaxHealth: 50
+      enemyAttackDamage: 20
     - numberOfEnemies: 10
       enemiesPerSpawn: 2
       spawnDelay: 1
       enemyPrefab: {fileID: 5016583740417842135, guid: b5be42a1c58bc4c4ea4dc27a8eda8b7c, type: 3}
-      enemyMaxHealth: 250
+      enemyMaxHealth: 75
       enemyAttackDamage: 35
     - numberOfEnemies: 1
       enemiesPerSpawn: 1
