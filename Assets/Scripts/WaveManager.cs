@@ -79,6 +79,13 @@ public class WaveManager : MonoBehaviour
     public float lossScreenDelay = 3f;      // how long the death animation gets before the Loss screen
     public GameObject[] hideOnGameEnd;      // StatusText is hidden automatically; add anything else here
 
+    [Header("End Sounds")]
+    public AudioClip winSound;
+    public AudioClip loseSound;
+    [Range(0f, 1f)] public float endSoundVolume = 0.9f;
+
+    private AudioSource sfxSource;
+
     [Header("Optional Events")]
     public UnityEvent OnWaveComplete;
     public UnityEvent OnLevelComplete;
@@ -160,6 +167,11 @@ public class WaveManager : MonoBehaviour
         }
 
         Instance = this;
+
+        sfxSource = gameObject.AddComponent<AudioSource>();
+        sfxSource.playOnAwake = false;
+        sfxSource.loop = false;
+        sfxSource.spatialBlend = 0f;   // 2D, same volume everywhere
     }
 
     private IEnumerator LoadSceneAfterDelay(string sceneName, float delay)
@@ -913,6 +925,8 @@ public class WaveManager : MonoBehaviour
 
         Log("GAME WON");
 
+        PlayEndSound(winSound);  
+
         OnGameWon?.Invoke();
 
         HideEndUI();
@@ -925,6 +939,8 @@ public class WaveManager : MonoBehaviour
             return;
 
         gameOver = true;
+
+        PlayEndSound(loseSound); 
 
         if (playerGearLoadout != null)
         {
@@ -976,5 +992,13 @@ public class WaveManager : MonoBehaviour
         {
             if (go != null) go.SetActive(false);
         }
+    }
+
+    private void PlayEndSound(AudioClip clip)
+    {
+        if (sfxSource == null || clip == null)
+            return;
+
+        sfxSource.PlayOneShot(clip, endSoundVolume);
     }
 }

@@ -322,8 +322,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyManager
   enemyType: 0
-  maxHealth: 3
-  moveSpeed: 3
+  maxHealth: 4
+  moveSpeed: 3.3
   turnSpeed: 540
   faceMovement: 1
   gravity: -25
@@ -338,6 +338,8 @@ MonoBehaviour:
   knockBackTime: 0.05
   barOffset: {x: 0, y: 3, z: 0}
   barSize: {x: 1.2, y: 0.15}
+  showDamageNumbers: 1
+  damageNumberOffset: {x: 0, y: 2.75, z: 0}
   debugLogs: 1
   health: 0
   detectionDistance: 0
