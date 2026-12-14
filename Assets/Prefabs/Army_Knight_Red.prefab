@@ -323,12 +323,14 @@ MonoBehaviour:
   knockBackTime: 0.2
   barOffset: {x: 0, y: 3, z: 0}
   barSize: {x: 1.2, y: 0.15}
+  showDamageNumbers: 1
+  damageNumberOffset: {x: 0, y: 2.75, z: 0}
   debugLogs: 1
   health: 0
   detectionDistance: 0
   sprintSpeed: 0
   projectile: {fileID: 6606822934849462882, guid: ef574e96d6fd45a42a14d16a662aa01b, type: 3}
-  throwerSpacingFromPlayer: 9
+  throwerSpacingFromPlayer: 5
 --- !u!4 &2362339170598762037 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -4841197745791415737, guid: 492fac15ff779bc4289096f87467c124, type: 3}
