@@ -18,46 +18,43 @@ public class DevScript : MonoBehaviour
 
         if (playerLoadout == null)
         {
-            GameObject player =
-                GameObject.FindWithTag("Player");
+            GameObject player = GameObject.FindWithTag("Player");
 
             if (player != null)
             {
-                playerLoadout =
-                    player.GetComponentInChildren<GearLoadout>(true);
+                playerLoadout = player.GetComponentInChildren<GearLoadout>(true);
             }
         }
     }
 
     private void Update()
     {
-
+        #if UNITY_EDITOR || DEVELOPMENT_BUILD
         Keyboard keyboard = Keyboard.current;
 
         if (keyboard == null)
             return;
 
-        bool shiftPressed =
-            keyboard.leftShiftKey.isPressed ||
-            keyboard.rightShiftKey.isPressed;
+        bool shiftPressed = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+        bool oPressed = keyboard.oKey.wasPressedThisFrame;
 
-        bool pPressed =
-            keyboard.pKey.wasPressedThisFrame;
-
-        if (shiftPressed && pPressed)
+        if (shiftPressed && oPressed)
         {
             ApplyTestReward();
         }
-
+        #endif
     }
 
     private void ApplyTestReward()
     {
+        if (playerLoadout == null || devItem == null)
+        {
+            Debug.LogWarning("[DEBUG] DevScript is missing the loadout or dev item.");
+            return;
+        }
+
         playerLoadout.Apply(devItem);
 
-        Debug.Log(
-            "[DEBUG] Applied reward: " +
-            devItem.rewardName
-        );
+        Debug.Log("[DEBUG] Applied reward: " + devItem.rewardName);
     }
 }

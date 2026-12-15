@@ -68,13 +68,11 @@ public class CameraFollow : MonoBehaviour
             playerController = target.GetComponent<PlayerController>();
             if (playerController != null) playerController.enabled = false;
         }
-
         else
         {
             FinishIntro();
         }
 
-        
         if (debugLogs)
             Debug.Log("[Camera] Following '" + target.name + "' | intro " + canIntro, this);
     }
@@ -120,7 +118,8 @@ public class CameraFollow : MonoBehaviour
                     Vector3.Lerp(blendFromPos, followPos, t),
                     Quaternion.Slerp(blendFromRot, followRot, t));
 
-                if (t >= 1f) {
+                if (t >= 1f)
+                {
                     phase = Phase.Follow;
                     FinishIntro();
                 }
@@ -146,7 +145,7 @@ public class CameraFollow : MonoBehaviour
         rot = Quaternion.Slerp(introPoints[i].rotation, introPoints[i + 1].rotation, f);
     }
 
-    // your original follow + collision logic, now returning the pose instead of applying it
+    // follow + collision logic, returns the pose instead of applying it
     private void ComputeFollowPose(out Vector3 pos, out Quaternion rot)
     {
         smoothedFocus = Vector3.SmoothDamp(smoothedFocus, target.position, ref velocity, followSmoothTime);
@@ -165,6 +164,7 @@ public class CameraFollow : MonoBehaviour
             RaycastHit h = hitBuffer[i];
             if (h.transform.IsChildOf(target)) continue;
             if (h.collider.CompareTag("Gear")) continue;
+            if (h.collider.CompareTag("Enemy")) continue;   // enemies don't push the camera in
             if (h.collider.attachedRigidbody != null) continue;
             if (h.distance <= 0f) continue;
 
@@ -209,5 +209,4 @@ public class CameraFollow : MonoBehaviour
             if (go != null) go.SetActive(visible);
         }
     }
-
 }

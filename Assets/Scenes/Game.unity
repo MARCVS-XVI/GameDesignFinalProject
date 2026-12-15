@@ -2020,7 +2020,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 1400908616}
-  offset: {x: 0, y: 10, z: -12.5}
+  offset: {x: 0, y: 10, z: -10}
   lookHeight: 0.5
   playIntro: 1
   introPoints:
@@ -8073,13 +8073,13 @@ MonoBehaviour:
       enemiesPerSpawn: 5
       spawnDelay: 2
       enemyPrefab: {fileID: 5016583740417842135, guid: b5be42a1c58bc4c4ea4dc27a8eda8b7c, type: 3}
-      enemyMaxHealth: 25
-      enemyAttackDamage: 10
-    - numberOfEnemies: 10
-      enemiesPerSpawn: 2
+      enemyMaxHealth: 20
+      enemyAttackDamage: 7.5
+    - numberOfEnemies: 9
+      enemiesPerSpawn: 3
       spawnDelay: 3
       enemyPrefab: {fileID: 1214075691463917859, guid: a5b462c5c700bcc478dae4008d9e2041, type: 3}
-      enemyMaxHealth: 50
+      enemyMaxHealth: 25
       enemyAttackDamage: 15
     areaBounds: {fileID: 653819523}
   - levelName: Throne Room
@@ -8133,14 +8133,15 @@ MonoBehaviour:
   statusText: {fileID: 1901302178}
   gearPullManager: {fileID: 1466012959}
   autoContinueDelay: 2
-  endScreenDelay: 4
+  endScreenDelay: 1
   winSceneName: Win
   lossSceneName: Loss
   lossScreenDelay: 3
   hideOnGameEnd:
   - {fileID: 1901302176}
-  - {fileID: 0}
+  - {fileID: 701087541}
   - {fileID: 508228292}
+  - {fileID: 853691352}
   winSound: {fileID: 8300000, guid: 8ac80568bde26d44ba9a49f28bed7135, type: 3}
   loseSound: {fileID: 8300000, guid: fc7938352555abf4b9aa85577d1cabe6, type: 3}
   endSoundVolume: 0.9
